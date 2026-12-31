@@ -5,7 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { ACTIVITY_LABELS, SECTEUR_LABELS } from "../../constants/partnerTaxonomy";
 import { LIBELLE_PLAN } from "../../constants/planFeatures";
 import { useI18n } from "../../context/I18nContext";
-import { localeDe, libelleOu } from "../../utils/localeLangue";
+import { localeDe, libelleOu, pluriel } from "../../utils/localeLangue";
 
 // ── Secteurs d'activité du partenaire ──────────────────────────────────────
 //
@@ -89,7 +89,7 @@ export default function PartnerSectors() {
   return (
     <div>
       <p style={{ fontSize: ".85rem", color: "#64748b", margin: "0 0 12px" }}>
-        {t("psc.plan")} <strong>{LIBELLE_PLAN[data.plan] || data.plan}</strong> — {max === null ? t("psc.tous") : t("psc.nSecteurs", { n: max })}{t("psc.surCompte")}
+        {t("psc.plan")} <strong>{LIBELLE_PLAN[data.plan] || data.plan}</strong> — {max === null ? t("psc.tous") : pluriel(t, "psc.nSecteurs", max)}{t("psc.surCompte")}
         {data.immuniteJusquau && t("psc.immunite", { date: fmtDate(data.immuniteJusquau, lang) })}
         {!data.immuniteJusquau && data.fondateur && t("psc.fondateur")}
       </p>
@@ -99,7 +99,7 @@ export default function PartnerSectors() {
           <div key={s.secteur} style={{ border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "10px 12px", background: "#fff" }}>
             <div style={{ fontWeight: 700, color: "#0f1b3f", fontSize: ".9rem" }}>{nomSecteur(s.secteur, s.label)}</div>
             <div style={{ fontSize: ".78rem", color: "#64748b" }}>
-              {t("psc.actives", { n: s.actives })}
+              {pluriel(t, "psc.actives", s.actives)}
               {s.quota !== null && t("psc.surQuota", { q: s.quota })}
             </div>
             {s.quota !== null && s.actives >= s.quota && (
@@ -151,7 +151,7 @@ export default function PartnerSectors() {
           </label>
           {!peutAjouter ? (
             <p style={{ fontSize: ".8rem", color: "#64748b", margin: 0 }}>
-              {t("psc.limite", { n: max })} <Link to="/plans">{t("psc.voirPlans")}</Link>{t("psc.cumuler")}
+              {pluriel(t, "psc.limite", max)} <Link to="/plans">{t("psc.voirPlans")}</Link>{t("psc.cumuler")}
             </p>
           ) : (
             <button

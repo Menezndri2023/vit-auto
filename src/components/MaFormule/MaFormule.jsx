@@ -3,7 +3,7 @@ import { Star } from "lucide-react";
 import { LIBELLE_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS } from "../../constants/planFeatures";
 import { useOffrePartenaire } from "../../hooks/useOffrePartenaire";
 import { useI18n } from "../../context/I18nContext";
-import { localeDe } from "../../utils/localeLangue";
+import { localeDe, pluriel } from "../../utils/localeLangue";
 import styles from "./MaFormule.module.css";
 
 // Carte « Ma formule » de l'espace partenaire (lot C, 2026-12-11).
@@ -92,7 +92,7 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
   const espace = statut === "gratuit" ? t("mfo.espaceGratuit") : t("mfo.espacePro");
   const secteurs = PLAN_SECTEURS[palier], annonces = PLAN_QUOTA_ANNONCES[palier];
   const inclus = [
-    secteurs == null ? t("mfo.metiersIllimites") : t("mfo.nMetiers", { n: secteurs }),
+    secteurs == null ? t("mfo.metiersIllimites") : pluriel(t, "mfo.nMetiers", secteurs),
     annonces == null ? t("mfo.annoncesIllimitees") : t("mfo.nAnnonces", { n: annonces }),
     t("mfo.acces", { n: PLAN_SEATS[palier] ?? 1 }),
     t("mfo.support", { h: PLAN_SUPPORT_SLA_HOURS[palier] ?? 72 }),
@@ -121,7 +121,7 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
       <ul className={styles.inclus} aria-label={t("mfo.inclus")}>
         {inclus.map((x) => <li key={x}>{x}</li>)}
         {miseEnAvant?.total > 0 && (
-          <li><Star size={14} aria-hidden="true" /> {t("mfo.miseEnAvant", { r: miseEnAvant.restants, t: miseEnAvant.total })}</li>
+          <li><Star size={14} aria-hidden="true" /> {pluriel(t, "mfo.miseEnAvant", miseEnAvant.total, { r: miseEnAvant.restants, t: miseEnAvant.total })}</li>
         )}
       </ul>
 

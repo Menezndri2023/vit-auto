@@ -16,6 +16,10 @@ export default {
   "iav.envoyerWa": { fr: "Envoyer par WhatsApp", en: "Send via WhatsApp", ar: "إرسال عبر واتساب", es: "Enviar por WhatsApp", zh: "通过 WhatsApp 发送" },
   "iav.copie": { fr: "Lien copié", en: "Link copied", ar: "تم نسخ الرابط", es: "Enlace copiado", zh: "链接已复制" },
   "iav.copier": { fr: "Copier le lien", en: "Copy the link", ar: "نسخ الرابط", es: "Copiar el enlace", zh: "复制链接" },
-  "iav.resume": { fr: "{liens} lien(s) créé(s), {recus} avis reçu(s).", en: "{liens} link(s) created, {recus} review(s) received.", ar: "{liens} رابط منشأ، {recus} تقييم مستلم.", es: "{liens} enlace(s) creado(s), {recus} opinión(es) recibida(s).", zh: "已创建 {liens} 个链接，已收到 {recus} 条评价。" },
+  "iav.resume": { fr: "{liens}, {recus}.", en: "{liens}, {recus}.", ar: "{liens}، {recus}.", es: "{liens}, {recus}.", zh: "{liens}，{recus}。" },
+  "iav.nLiens": { fr: "{n} liens créés", en: "{n} links created", ar: "{n} روابط منشأة", es: "{n} enlaces creados", zh: "已创建 {n} 个链接" },
+  "iav.nLiensUn": { fr: "{n} lien créé", en: "{n} link created", ar: "{n} رابط منشأ", es: "{n} enlace creado", zh: "已创建 {n} 个链接" },
+  "iav.nRecus": { fr: "{n} avis reçus", en: "{n} reviews received", ar: "{n} تقييمات مستلمة", es: "{n} opiniones recibidas", zh: "收到 {n} 条评价" },
+  "iav.nRecusUn": { fr: "{n} avis reçu", en: "{n} review received", ar: "{n} تقييم مستلم", es: "{n} opinión recibida", zh: "收到 {n} 条评价" },
   "iav.sansRepere": { fr: "Sans repère", en: "No label", ar: "بلا تسمية", es: "Sin referencia", zh: "无备注" },
 };

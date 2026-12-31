@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { simulerApi, surveillerErreurs, MOTIFS_DE_PLANTAGE } from "../test/renderPage";
 
+import { I18nProvider } from "../context/I18nContext";
 import SommesDuesVitAuto from "../components/SommesDuesVitAuto/SommesDuesVitAuto.jsx";
 import { RapprochementSection } from "./admin/sections/RapprochementSection.jsx";
 import VirementConfigSection from "./admin/sections/VirementConfigSection.jsx";
@@ -28,7 +29,7 @@ describe("Règlements dus à VIT AUTO — rendu", () => {
 
   it("partenaire, coordonnées non publiées : aucun RIB, aucune déclaration possible", async () => {
     simulerApi({ routes: { "/api/reglements/mine": { coordonnees: { renseignees: false, contact: null }, dues: [FACTURE], reglements: [] } } });
-    render(<SommesDuesVitAuto token="t" />);
+    render(<I18nProvider><SommesDuesVitAuto token="t" /></I18nProvider>);
     expect(await screen.findByText(/pas encore publiées/)).toBeTruthy();
     expect(screen.getByText("FACT-2026-000042")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /J'ai fait un virement/ })).toBeNull();
@@ -40,7 +41,7 @@ describe("Règlements dus à VIT AUTO — rendu", () => {
       "/api/reglements/mine": { coordonnees: COORDS, dues: [FACTURE], reglements: [{ _id: "6aa0000000000000000000r1", reference: "FACT-2026-000042", libelle: "Commissions octobre 2026", statut: "confirme", montantConfirme: 100, deviseConfirmee: "USD", verifieLe: "2026-11-20T00:00:00.000Z" }] },
       "/api/reglements/declarer": { message: "Virement déclaré." },
     } });
-    render(<SommesDuesVitAuto token="t" />);
+    render(<I18nProvider><SommesDuesVitAuto token="t" /></I18nProvider>);
     expect(await screen.findByText("VIT GLOBAL TECHNOLOGIES GROUP SARLAU")).toBeTruthy();
     expect(screen.getByText("011 780 0000 1234")).toBeTruthy();
     expect(screen.getByText("Partiellement réglée")).toBeTruthy();

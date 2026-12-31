@@ -22,3 +22,12 @@ export function nomDeviseLangue(code, lang, nomFr) {
   if (lang === "fr" || !lang) return nomFr;
   try { return new Intl.DisplayNames([localeDe(lang)], { type: "currency" }).of(code) || nomFr; } catch { return nomFr; }
 }
+
+// Pluriel à la française (singulier jusqu'à 1) : la clé `${cle}Un` porte le
+// singulier, `cle` le pluriel ; sans variante singulière, la clé seule.
+export function pluriel(t, cle, n, params = {}) {
+  const p = { n, ...params };
+  if (Number(n) > 1) return t(cle, p);
+  const un = t(`${cle}Un`, p);
+  return un === `${cle}Un` ? t(cle, p) : un;
+}

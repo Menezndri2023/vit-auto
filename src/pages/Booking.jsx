@@ -14,7 +14,7 @@ import { selectBestPromotionRule } from "../utils/promotion";
 import { computeLocationTotal as computeSeasonalLocationTotal, tranchesFacturees } from "../utils/seasonalPricing";
 import { getCustomerServiceContact } from "../utils/customerServiceContact";
 import { useI18n } from "../context/I18nContext";
-import { libelleOu } from "../utils/localeLangue";
+import { libelleOu, pluriel } from "../utils/localeLangue";
 import PriceTag from "../components/PriceTag/PriceTag";
 import DeliveryMapPicker from "../components/DeliveryMapPicker/DeliveryMapPicker";
 import { especesUniquement } from "../constants/paiement";
@@ -1571,7 +1571,7 @@ export default function Booking() {
                   {applyPoints && <strong style={{ color: "#059669" }}>-{fmt(loyaltyDiscountPreview)}</strong>}
                   {applyPoints && pointsRestants > 0 && (
                     <div style={{ flexBasis: "100%", fontSize: ".76rem", color: "#64748b", marginTop: 4 }}>
-                      {t("bkf.points.restants", { n: pointsRestants, taux: Math.round(MAX_LOYALTY_DISCOUNT_RATE * 100) })}
+                      {pluriel(t, "bkf.points.restants", pointsRestants, { taux: Math.round(MAX_LOYALTY_DISCOUNT_RATE * 100) })}
                     </div>
                   )}
                 </div>

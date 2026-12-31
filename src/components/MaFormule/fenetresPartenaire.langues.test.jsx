@@ -43,7 +43,7 @@ describe("Espace partenaire — lot F3 traduit", () => {
     expect(screen.getByRole("heading", { name: "Mis servicios" })).toBeInTheDocument();
     expect(screen.getByText("Servicio aceptado")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Salgo a recoger al cliente/ })).toBeInTheDocument();
-    expect(screen.getByText("2 día(s)")).toBeInTheDocument();
+    expect(screen.getByText("2 días")).toBeInTheDocument();
     expect(screen.getByText(/dentro de 2 h/)).toBeInTheDocument();
     expect(screen.getByText("· Cliente: Amine K")).toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe("Espace partenaire — lot F3 traduit", () => {
     } } });
     renderPage(<PartnerSectors />);
     expect(await screen.findByText("Rental", {}, ATTENTE)).toBeInTheDocument();
-    expect(screen.getByText(/2 active listing\(s\)/)).toBeInTheDocument();
+    expect(screen.getByText(/2 active listings/)).toBeInTheDocument();
     expect(screen.getByText(/Pending request: Sales \(submitted on December 20, 2026\)/)).toBeInTheDocument();
     expect(screen.queryByText(/annonce/)).toBeNull();
   });

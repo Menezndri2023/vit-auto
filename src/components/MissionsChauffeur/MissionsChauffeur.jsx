@@ -3,7 +3,7 @@ import { actionMission, debutDe, libelle, missionsAffichees, tempsRestant } from
 import { libelleDureeChauffeur } from "../../constants/chauffeur";
 import styles from "./MissionsChauffeur.module.css";
 import { useI18n } from "../../context/I18nContext";
-import { libelleOu, localeDe } from "../../utils/localeLangue";
+import { libelleOu, localeDe, pluriel } from "../../utils/localeLangue";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // « MES MISSIONS » — l'outil du chauffeur au quotidien (2026-12-10)
@@ -24,9 +24,9 @@ const fmtQuand = (d, t, lang) => (d ? new Date(d).toLocaleString(localeDe(lang),
 function dureeTraduite(c, t, lang) {
   if (lang === "fr" || !c) return libelleDureeChauffeur(c);
   const n = Number(c.quantite) || 0;
-  if (c.unite === "journee" && n) return t("mch.dur.jours", { n });
+  if (c.unite === "journee" && n) return pluriel(t, "mch.dur.jours", n);
   if (c.unite === "mois" && n) return t("mch.dur.mois", { n });
-  if (c.unite === "demi_journee" && n) return t("mch.dur.demi", { n });
+  if (c.unite === "demi_journee" && n) return pluriel(t, "mch.dur.demi", n);
   if (c.unite === "transfert" && n) return n > 1 ? t("mch.dur.ar") : t("mch.dur.simple");
   if (c.heures) return t("mch.dur.heures", { n: c.heures });
   return "—";
@@ -39,7 +39,7 @@ function restantTraduit(debut, maintenant, t) {
   const m = /^(dans|depuis) (.+)$/.exec(fr);
   if (!m) return fr;
   const jours = /^(\d+) j$/.exec(m[2]);
-  const duree = jours ? t("mch.dur.jours", { n: jours[1] }) : m[2];
+  const duree = jours ? pluriel(t, "mch.dur.jours", Number(jours[1])) : m[2];
   return t(m[1] === "dans" ? "mch.dans" : "mch.depuis", { d: duree });
 }
 

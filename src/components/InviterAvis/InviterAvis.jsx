@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./InviterAvis.module.css";
 import { useI18n } from "../../context/I18nContext";
-import { localeDe } from "../../utils/localeLangue";
+import { localeDe, pluriel } from "../../utils/localeLangue";
 
 // Onglet Clients du loueur (exploitant, 2026-12-06) : faire noter les clients
 // servis hors du site. Un lien personnel à usage unique par client, envoyé
@@ -92,7 +92,7 @@ export default function InviterAvis({ token }) {
 
       {liste.length > 0 && (
         <>
-          <p className={styles.resume}>{t("iav.resume", { liens: liste.length, recus })}</p>
+          <p className={styles.resume}>{t("iav.resume", { liens: pluriel(t, "iav.nLiens", liste.length), recus: pluriel(t, "iav.nRecus", recus) })}</p>
           <ul className={styles.liste}>
             {liste.map((i) => {
               const s = STATUTS[i.statut] || STATUTS.en_attente;
