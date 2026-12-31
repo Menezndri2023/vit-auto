@@ -74,11 +74,11 @@ export default {
 
   "svc.sale.title": { fr: "Vente de véhicules", en: "Vehicle sales", ar: "بيع المركبات", es: "Venta de vehículos", zh: "车辆销售" },
   "svc.sale.desc": {
-    fr: "Achetez ou vendez votre véhicule en toute sécurité. Contrat digital, vérification d'identité, paiement direct au vendeur. Neuf ou occasion.",
-    en: "Buy or sell your vehicle safely. Digital contract, identity verification, direct payment to the seller. New or used.",
-    ar: "اشترِ أو بِع مركبتك بأمان تام. عقد رقمي والتحقق من الهوية والدفع مباشرة للبائع. جديدة أو مستعملة.",
-    es: "Compra o vende tu vehículo con total seguridad. Contrato digital, verificación de identidad, pago directo al vendedor. Nuevo o usado.",
-    zh: "安全买卖车辆。电子合同、身份验证、直接付款给卖家。新车二手车均可。",
+    fr: "Achetez ou vendez votre véhicule en toute sécurité. Vérification d'identité, documents de vente émis en ligne par le vendeur, paiement direct au vendeur. Neuf ou occasion.",
+    en: "Buy or sell your vehicle safely. Identity verification, sale documents issued online by the seller, direct payment to the seller. New or used.",
+    ar: "اشترِ أو بِع مركبتك بأمان تام. التحقق من الهوية ووثائق البيع يُصدرها البائع عبر الإنترنت والدفع مباشرة للبائع. جديدة أو مستعملة.",
+    es: "Compra o vende tu vehículo con total seguridad. Verificación de identidad, documentos de venta emitidos en línea por el vendedor, pago directo al vendedor. Nuevo o usado.",
+    zh: "安全买卖车辆。身份验证、卖家在线出具销售文件、直接付款给卖家。新车二手车均可。",
   },
   "svc.sale.cta": { fr: "Voir les véhicules à vendre", en: "See vehicles for sale", ar: "عرض المركبات المعروضة للبيع", es: "Ver vehículos en venta", zh: "查看在售车辆" },
 
@@ -94,11 +94,11 @@ export default {
 
   "svc.leasing.title": { fr: "Leasing & Mensualités", en: "Leasing & instalments", ar: "التأجير التمويلي والأقساط", es: "Leasing y cuotas", zh: "融资租赁与分期" },
   "svc.leasing.desc": {
-    fr: "Accédez à la propriété sans payer comptant. Sur la fiche du véhicule choisi, sélectionnez Leasing ou Crédit classique : apport réduit + mensualités adaptées, contrat électronique signé en ligne.",
-    en: "Become an owner without paying up front. On the vehicle page, choose Leasing or Classic credit: reduced deposit plus tailored instalments, with an electronic contract signed online.",
-    ar: "تملّك مركبتك دون دفع المبلغ كاملاً. من صفحة المركبة اختر التأجير التمويلي أو القرض التقليدي: دفعة أولى مخفّضة وأقساط مناسبة، مع عقد إلكتروني يُوقَّع عبر الإنترنت.",
-    es: "Accede a la propiedad sin pagar al contado. En la ficha del vehículo elige Leasing o Crédito clásico: entrada reducida y cuotas adaptadas, con contrato electrónico firmado en línea.",
-    zh: "无需全款即可拥有车辆。在车辆页面选择融资租赁或传统信贷：低首付加灵活月供，并在线签署电子合同。",
+    fr: "Accédez à la propriété sans payer comptant. Sur la fiche du véhicule choisi, sélectionnez Leasing ou Crédit classique : apport réduit + mensualités adaptées, demande suivie en ligne.",
+    en: "Become an owner without paying up front. On the vehicle page, choose Leasing or Classic credit: reduced deposit plus tailored instalments, with your request tracked online.",
+    ar: "تملّك مركبتك دون دفع المبلغ كاملاً. من صفحة المركبة اختر التأجير التمويلي أو القرض التقليدي: دفعة أولى مخفّضة وأقساط مناسبة، مع متابعة طلبك عبر الإنترنت.",
+    es: "Accede a la propiedad sin pagar al contado. En la ficha del vehículo elige Leasing o Crédito clásico: entrada reducida y cuotas adaptadas, con seguimiento de tu solicitud en línea.",
+    zh: "无需全款即可拥有车辆。在车辆页面选择融资租赁或传统信贷：低首付加灵活月供，并可在线跟进申请。",
   },
   "svc.leasing.cta": { fr: "Choisir un véhicule à financer", en: "Choose a vehicle to finance", ar: "اختر مركبة للتمويل", es: "Elegir un vehículo a financiar", zh: "选择可融资车辆" },
 
@@ -112,13 +112,13 @@ export default {
   },
   "svc.corporate.cta": { fr: "Contactez-nous", en: "Contact us", ar: "اتصل بنا", es: "Contáctanos", zh: "联系我们" },
 
-  "svc.contract.title": { fr: "Contrat digital automatique", en: "Automatic digital contract", ar: "عقد رقمي تلقائي", es: "Contrato digital automático", zh: "自动电子合同" },
+  "svc.contract.title": { fr: "Reçu de réservation et contrat du partenaire", en: "Booking receipt and partner contract", ar: "إيصال الحجز وعقد الشريك", es: "Recibo de reserva y contrato del socio", zh: "预订收据与合作伙伴合同" },
   "svc.contract.desc": {
-    fr: "Chaque réservation génère un contrat électronique sécurisé, signé en ligne et horodaté, téléchargeable à tout moment.",
-    en: "Every booking generates a secure electronic contract, signed online and time-stamped, downloadable at any time.",
-    ar: "كل حجز يولّد عقداً إلكترونياً آمناً يُوقَّع عبر الإنترنت ومؤرَّخ، ويمكن تنزيله في أي وقت.",
-    es: "Cada reserva genera un contrato electrónico seguro, firmado en línea y con fecha y hora, descargable en cualquier momento.",
-    zh: "每次预订自动生成安全电子合同，在线签署并加盖时间戳，可随时下载。",
+    fr: "Chaque réservation donne un reçu VIT AUTO, horodaté et téléchargeable. Le partenaire peut ensuite vous remettre son propre contrat depuis VIT AUTO, à lire et signer en ligne.",
+    en: "Every booking comes with a VIT AUTO receipt, time-stamped and downloadable. The partner can then send you their own contract through VIT AUTO, to read and sign online.",
+    ar: "يرافق كل حجز إيصال من VIT AUTO مؤرَّخ وقابل للتنزيل. ويمكن للشريك بعد ذلك أن يرسل إليك عقده الخاص عبر VIT AUTO لتقرأه وتوقّعه عبر الإنترنت.",
+    es: "Cada reserva incluye un recibo de VIT AUTO, con fecha y hora y descargable. Después, el socio puede enviarte su propio contrato a través de VIT AUTO, para leerlo y firmarlo en línea.",
+    zh: "每笔预订都附有 VIT AUTO 收据，带时间戳并可下载。随后，合作伙伴可通过 VIT AUTO 向您发送其自己的合同，供您在线阅读并签署。",
   },
   "svc.contract.cta": { fr: "Mon tableau de bord", en: "My dashboard", ar: "لوحة التحكم الخاصة بي", es: "Mi panel", zh: "我的仪表盘" },
 
@@ -221,7 +221,7 @@ export default {
   "svc.step1.desc": { fr: "Filtrez par ville, type, état (neuf/occasion) et budget depuis la barre de recherche.", en: "Filter by city, type, condition (new/used) and budget from the search bar.", ar: "صفِّ حسب المدينة والنوع والحالة (جديدة/مستعملة) والميزانية من شريط البحث.", es: "Filtra por ciudad, tipo, estado (nuevo/usado) y presupuesto desde la barra de búsqueda.", zh: "在搜索栏按城市、类型、车况（全新/二手）和预算筛选。" },
   "svc.step2.desc": { fr: "3 étapes : informations, vérification d'identité, confirmation du partenaire.", en: "3 steps: details, identity verification, partner confirmation.", ar: "٣ خطوات: المعلومات، التحقق من الهوية، تأكيد الشريك.", es: "3 pasos: información, verificación de identidad, confirmación del socio.", zh: "三步：填写信息、身份验证、合作伙伴确认。" },
   "svc.step3.desc": { fr: "Livraison GPS à domicile par le partenaire ou retrait en agence, à votre choix.", en: "GPS delivery to your door by the partner, or agency pickup — your choice.", ar: "توصيل بـ GPS إلى المنزل من الشريك أو استلام من الوكالة، حسب اختيارك.", es: "Entrega GPS a domicilio por el socio o recogida en agencia, a tu elección.", zh: "由商家 GPS 送车上门，或到店自取，由您选择。" },
-  "svc.step4.desc": { fr: "Contrat digital signé, support 7j/7, partenaire identifié.", en: "Signed digital contract, 7-day support, identified partner.", ar: "عقد رقمي موقّع، دعم طوال الأسبوع، شريك معروف الهوية.", es: "Contrato digital firmado, soporte los 7 días, socio identificado.", zh: "电子合同已签署，全周客服，商家身份明确。" },
+  "svc.step4.desc": { fr: "Reçu de réservation, support 7j/7, partenaire identifié.", en: "Booking receipt, 7-day support, identified partner.", ar: "إيصال الحجز، دعم طوال الأسبوع، شريك معروف الهوية.", es: "Recibo de reserva, soporte los 7 días, socio identificado.", zh: "预订收据，全周客服，商家身份明确。" },
 
   // ─── Appel à l'action final ───────────────────────────────────────────────
   "svc.ctaTitle": { fr: "Votre véhicule au Maroc, en quelques clics", en: "Your vehicle in Morocco, in a few clicks", ar: "سيارتك في المغرب ببضع نقرات", es: "Tu vehículo en Marruecos, en pocos clics", zh: "在摩洛哥，轻点几下即可搞定用车" },

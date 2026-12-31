@@ -37,11 +37,11 @@ export default {
 
   "part.metaTitle": { fr: "Devenir partenaire", en: "Become a partner", ar: "كن شريكاً", es: "Hazte socio", zh: "成为合作伙伴" },
   "part.metaDesc": {
-    fr: "Publiez vos véhicules sur VIT AUTO et louez ou vendez au Maroc. Commission transparente, contrats automatiques, vos clients vous règlent directement.",
-    en: "List your vehicles on VIT AUTO and rent or sell in Morocco. Transparent commission, automatic contracts, customers pay you directly.",
-    ar: "انشر سياراتك على VIT AUTO وأجّر أو بِع في المغرب. عمولة شفافة، عقود تلقائية، ويدفع لك عملاؤك مباشرة.",
-    es: "Publica tus vehículos en VIT AUTO y alquila o vende en Marruecos. Comisión transparente, contratos automáticos, tus clientes te pagan directamente.",
-    zh: "在 VIT AUTO 发布车辆，在摩洛哥出租或出售。佣金透明，合同自动生成，客户直接向您付款。",
+    fr: "Publiez vos véhicules sur VIT AUTO et louez ou vendez au Maroc. Commission transparente, contrats en un clic, vos clients vous règlent directement.",
+    en: "List your vehicles on VIT AUTO and rent or sell in Morocco. Transparent commission, one-click contracts, customers pay you directly.",
+    ar: "انشر سياراتك على VIT AUTO وأجّر أو بِع في المغرب. عمولة شفافة، عقود بنقرة واحدة، ويدفع لك عملاؤك مباشرة.",
+    es: "Publica tus vehículos en VIT AUTO y alquila o vende en Marruecos. Comisión transparente, contratos en un clic, tus clientes te pagan directamente.",
+    zh: "在 VIT AUTO 发布车辆，在摩洛哥出租或出售。佣金透明，一键生成合同，客户直接向您付款。",
   },
   "part.badge":  { fr: "PROGRAMME PARTENAIRES VIT AUTO", en: "VIT AUTO PARTNER PROGRAMME", ar: "برنامج شركاء VIT AUTO", es: "PROGRAMA DE SOCIOS VIT AUTO", zh: "VIT AUTO 合作伙伴计划" },
   "part.h1a":    { fr: "Rejoignez la plateforme automobile", en: "Join the car platform", ar: "انضم إلى المنصة الأولى للسيارات", es: "Únete a la plataforma automotriz", zh: "加入这个汽车平台" },
@@ -130,8 +130,8 @@ export default {
   // 2026-12-16 : « dans la devise de chaque visiteur » était faux depuis la
   // règle « zéro conversion » (03/12) — les prix restent dans la devise du pays.
   "part.b1.desc":  { fr: "Vos annonces visibles partout au Maroc, en 5 langues, avec vos prix dans la devise de votre pays.", en: "Your listings visible across Morocco, in 5 languages, with your prices in your country's currency.", ar: "إعلاناتك ظاهرة في كل أنحاء المغرب، بـ5 لغات، وأسعارك بعملة بلدك.", es: "Tus anuncios visibles en todo Marruecos, en 5 idiomas, con tus precios en la moneda de tu país.", zh: "您的信息在摩洛哥全境可见，支持 5 种语言，价格以您所在国家的货币显示。" },
-  "part.b2.title": { fr: "Contrats digitaux", en: "Digital contracts", ar: "عقود رقمية", es: "Contratos digitales", zh: "电子合同" },
-  "part.b2.desc":  { fr: "Chaque réservation génère automatiquement un contrat signé en ligne et horodaté.", en: "Every booking automatically generates a contract signed online and time-stamped.", ar: "يُنشئ كل حجز تلقائياً عقداً موقّعاً عبر الإنترنت ومؤرّخاً.", es: "Cada reserva genera automáticamente un contrato firmado en línea y con sello de tiempo.", zh: "每笔预订都会自动生成在线签署并带时间戳的合同。" },
+  "part.b2.title": { fr: "Vos contrats en un clic", en: "Your contracts in one click", ar: "عقودك بنقرة واحدة", es: "Tus contratos en un clic", zh: "一键生成您的合同" },
+  "part.b2.desc":  { fr: "VIT AUTO remet le reçu de réservation au client. Vous générez votre contrat, ou importez le vôtre, pré-rempli avec la réservation.", en: "VIT AUTO gives the customer the booking receipt. You generate your contract, or upload your own, pre-filled from the booking.", ar: "تسلّم VIT AUTO العميلَ إيصال الحجز. وتُنشئ أنت عقدك أو ترفع عقدك الخاص، معبّأً مسبقاً ببيانات الحجز.", es: "VIT AUTO entrega al cliente el recibo de reserva. Tú generas tu contrato, o subes el tuyo, rellenado con los datos de la reserva.", zh: "VIT AUTO 向客户提供预订收据。您可一键生成合同，或上传自己的合同，并自动填入预订信息。" },
   "part.b4.title": { fr: "Vos clients vous paient directement", en: "Your customers pay you directly", ar: "عملاؤك يدفعون لك مباشرة", es: "Tus clientes te pagan directamente", zh: "客户直接向您付款" },
   "part.b4.desc":  { fr: "Vos clients vous règlent directement, par les moyens que vous acceptez. VIT AUTO ne retient ni ne bloque aucun fonds ; sa commission vous est facturée à part.", en: "Your customers pay you directly, by the methods you accept. VIT AUTO neither holds nor blocks any money; its commission is invoiced to you separately.", ar: "يدفع لك عملاؤك مباشرة بالوسائل التي تقبلها. لا تحتجز VIT AUTO أي أموال ولا تجمّدها؛ وتُفوتَر عمولتها لك بشكل منفصل.", es: "Tus clientes te pagan directamente, con los medios que aceptas. VIT AUTO no retiene ni bloquea ningún fondo; su comisión se te factura aparte.", zh: "客户直接向您付款，使用您接受的方式。VIT AUTO 不截留、不冻结任何资金；佣金另行向您开票。" },
 
@@ -143,7 +143,7 @@ export default {
   "part.s3.title": { fr: "Recevez des réservations", en: "Receive bookings", ar: "استقبل الحجوزات", es: "Recibe reservas", zh: "接收预订" },
   "part.s3.desc":  { fr: "Les clients réservent directement. Vous confirmez ou refusez en un clic.", en: "Customers book directly. You accept or decline in one click.", ar: "يحجز العملاء مباشرة، وتقبل أو ترفض بنقرة واحدة.", es: "Los clientes reservan directamente. Tú aceptas o rechazas con un clic.", zh: "客户直接下单，您一键确认或拒绝。" },
   "part.s4.title": { fr: "Encaissez directement", en: "Get paid directly", ar: "تحصّلوا أموالكم مباشرة", es: "Cobra directamente", zh: "直接收款" },
-  "part.s4.desc":  { fr: "Paiement direct par vos clients, contrats digitaux automatiques, aucun délai de reversement.", en: "Direct payment from your customers, automatic digital contracts, no payout delay.", ar: "دفع مباشر من عملائك وعقود رقمية تلقائية ودون انتظار أي تحويل.", es: "Pago directo de tus clientes, contratos digitales automáticos, sin esperas de transferencia.", zh: "客户直接付款、合同自动生成、无需等待结算。" },
+  "part.s4.desc":  { fr: "Paiement direct par vos clients, contrats en un clic, aucun délai de reversement.", en: "Direct payment from your customers, contracts in one click, no payout delay.", ar: "دفع مباشر من عملائك وعقود بنقرة واحدة ودون انتظار أي تحويل.", es: "Pago directo de tus clientes, contratos en un clic, sin esperas de transferencia.", zh: "客户直接付款、一键生成合同、无需等待结算。" },
 
   "part.commTitle": { fr: "Commissions transparentes", en: "Transparent commissions", ar: "عمولات شفافة", es: "Comisiones transparentes", zh: "佣金透明" },
   "part.commDesc": {

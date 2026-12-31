@@ -122,11 +122,11 @@ export default {
   },
   "why.f5.title": { fr: "Réservation en 2 minutes", en: "Book in 2 minutes", ar: "احجز في دقيقتين", es: "Reserva en 2 minutos", zh: "两分钟完成预订" },
   "why.f5.desc": {
-    fr: "Réservez en ligne à toute heure. Le contrat est généré automatiquement et signable en ligne ; vous suivez la réponse du partenaire par e-mail et dans votre espace. Aucune paperasse, aucun déplacement.",
-    en: "Book online at any hour. The contract is generated automatically and can be signed online; you follow the partner's reply by email and in your account. No paperwork, no trips.",
-    ar: "احجز عبر الإنترنت في أي وقت. يُنشأ العقد تلقائياً ويمكن توقيعه إلكترونياً، وتتابع رد الشريك بالبريد وفي حسابك. بلا أوراق وبلا تنقّل.",
-    es: "Reserva en línea a cualquier hora. El contrato se genera automáticamente y se firma en línea; sigues la respuesta del socio por correo y en tu cuenta. Sin papeleo ni desplazamientos.",
-    zh: "随时在线预订。合同自动生成并可在线签署；您可通过邮件和账户跟进商家答复。无需纸质材料，无需跑腿。",
+    fr: "Réservez en ligne à toute heure. Votre reçu de réservation est généré aussitôt ; vous suivez la réponse du partenaire par e-mail et dans votre espace. Aucune paperasse, aucun déplacement.",
+    en: "Book online at any hour. Your booking receipt is generated instantly; you follow the partner's reply by email and in your account. No paperwork, no trips.",
+    ar: "احجز عبر الإنترنت في أي وقت. يُنشأ إيصال حجزك فوراً، وتتابع رد الشريك بالبريد وفي حسابك. بلا أوراق وبلا تنقّل.",
+    es: "Reserva en línea a cualquier hora. Tu recibo de reserva se genera al instante; sigues la respuesta del socio por correo y en tu cuenta. Sin papeleo ni desplazamientos.",
+    zh: "随时在线预订。预订收据即时生成；您可通过邮件和账户跟进商家答复。无需纸质材料，无需跑腿。",
   },
   "why.f6.title": { fr: "Partenaires vérifiés", en: "Verified partners", ar: "شركاء موثّقون", es: "Socios verificados", zh: "认证合作伙伴" },
   "why.f6.desc": {
@@ -144,7 +144,7 @@ export default {
   "why.s3.label": { fr: "Recevez",    en: "Receive", ar: "استلم",  es: "Recibe",   zh: "接车" },
   "why.s3.desc":  { fr: "Livraison GPS à domicile ou retrait agence", en: "GPS delivery to your door or agency pickup", ar: "توصيل بـ GPS إلى المنزل أو استلام من الوكالة", es: "Entrega GPS a domicilio o recogida en agencia", zh: "GPS 送车上门或到店自取" },
   "why.s4.label": { fr: "Profitez",   en: "Enjoy",   ar: "استمتع", es: "Disfruta", zh: "享受" },
-  "why.s4.desc":  { fr: "Contrat digital, support 7j/7", en: "Digital contract, support 7 days a week", ar: "عقد رقمي ودعم طوال أيام الأسبوع", es: "Contrato digital, soporte los 7 días", zh: "电子合同，全周客服支持" },
+  "why.s4.desc":  { fr: "Reçu de réservation, support 7j/7", en: "Booking receipt, support 7 days a week", ar: "إيصال الحجز ودعم طوال أيام الأسبوع", es: "Recibo de reserva, soporte los 7 días", zh: "预订收据，全周客服支持" },
 
   // ─── Sécurité & Confiance (section d'accueil) ─────────────────────────────
   "trust.tag":    { fr: "SÉCURITÉ & CONFIANCE", en: "SECURITY & TRUST", ar: "الأمان والثقة", es: "SEGURIDAD Y CONFIANZA", zh: "安全与信任" },
@@ -173,13 +173,13 @@ export default {
     es: "El importe de la fianza se indica antes de reservar y se paga al socio, según sus condiciones. Se devuelve al devolver el vehículo.",
     zh: "押金金额在预订前显示，按合作伙伴的条款支付给合作伙伴，车辆归还时退还。",
   },
-  "trust.t3.title": { fr: "Contrat digital", en: "Digital contract", ar: "عقد رقمي", es: "Contrato digital", zh: "电子合同" },
+  "trust.t3.title": { fr: "Reçu de réservation", en: "Booking receipt", ar: "إيصال الحجز", es: "Recibo de reserva", zh: "预订收据" },
   "trust.t3.desc": {
-    fr: "Un contrat électronique signé numériquement est généré à chaque réservation, horodaté et téléchargeable à tout moment.",
-    en: "A digitally signed electronic contract is generated for every booking, time-stamped and downloadable at any time.",
-    ar: "يُنشأ عقد إلكتروني موقّع رقمياً مع كل حجز، مؤرَّخ ويمكن تنزيله في أي وقت.",
-    es: "Se genera un contrato electrónico firmado digitalmente en cada reserva, con fecha y hora, descargable en cualquier momento.",
-    zh: "每次预订均生成电子签署合同，加盖时间戳，可随时下载。",
+    fr: "Chaque réservation donne un reçu horodaté, téléchargeable à tout moment ; le partenaire vous remet son contrat.",
+    en: "Every booking comes with a time-stamped receipt you can download at any time; the partner provides their contract.",
+    ar: "يرافق كل حجز إيصال مؤرَّخ يمكن تنزيله في أي وقت، ويسلّمك الشريك عقده.",
+    es: "Cada reserva incluye un recibo con fecha y hora, descargable en cualquier momento; el socio te entrega su contrato.",
+    zh: "每笔预订都附有带时间戳的收据，可随时下载；合同由合作伙伴提供。",
   },
   "trust.t4.title": { fr: "Support 7j/7", en: "Support 7 days a week", ar: "دعم طوال الأسبوع", es: "Soporte los 7 días", zh: "全周客服" },
   "trust.t4.desc": {

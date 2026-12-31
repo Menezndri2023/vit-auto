@@ -7,7 +7,7 @@
  *  · l'annulation : « jusqu'à 24 h avant la prise en charge pour un
  *    remboursement complet » était une règle uniforme, alors que les
  *    conditions dépendent du contrat de chaque réservation (c'est ce que dit
- *    la FAQ, et ce que génère le contrat digital) ;
+ *    la FAQ, et ce que génère le reçu de réservation) ;
  *  · devenir partenaire : l'étape Founding Partner (lettre d'intention +
  *    accord), obligatoire avant toute publication, n'était pas mentionnée.
  *

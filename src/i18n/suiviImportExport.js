@@ -112,7 +112,7 @@ const suiviImportExport = {
   "itx.ac.m.lc": { fr: "Lettre de Crédit", en: "Letter of credit", ar: "اعتماد مستندي", es: "Carta de crédito", zh: "信用证" },
   "itx.ac.moyen": { fr: "Moyen de paiement", en: "Payment method", ar: "طريقة الدفع", es: "Forma de pago", zh: "付款方式" },
   "itx.choisir": { fr: "Choisir…", en: "Choose…", ar: "اختر…", es: "Elegir…", zh: "请选择……" },
-  "itx.ac.o.carte": { fr: "Carte bancaire (paiement sécurisé en ligne)", en: "Bank card (secure online payment)", ar: "بطاقة بنكية (دفع آمن عبر الإنترنت)", es: "Tarjeta bancaria (pago seguro en línea)", zh: "银行卡（安全在线支付）" },
+  "itx.ac.o.carte": { fr: "Carte bancaire", en: "Bank card", ar: "بطاقة بنكية", es: "Tarjeta bancaria", zh: "银行卡" },
   "itx.ac.o.virement": { fr: "Virement bancaire (SWIFT)", en: "Bank transfer (SWIFT)", ar: "تحويل بنكي (SWIFT)", es: "Transferencia bancaria (SWIFT)", zh: "银行转账（SWIFT）" },
   "itx.ac.o.mobile": { fr: "Mobile Money", en: "Mobile money", ar: "الدفع عبر الهاتف", es: "Dinero móvil", zh: "移动支付" },
   "itx.ac.o.crypto": { fr: "Cryptomonnaie", en: "Cryptocurrency", ar: "عملة مشفّرة", es: "Criptomoneda", zh: "加密货币" },

@@ -31,11 +31,11 @@ export default {
   "ville.fromPerDay": { fr: ", à partir de {prix} par jour", en: ", from {prix} per day", ar: "، ابتداءً من {prix} لليوم", es: ", desde {prix} por día", zh: "，每日 {prix} 起" },
   "ville.from":       { fr: ", à partir de {prix}",          en: ", from {prix}",         ar: "، ابتداءً من {prix}",       es: ", desde {prix}",         zh: "，{prix} 起" },
   "ville.descTail": {
-    fr: ". Réservation en ligne, contrat digital et assistance VIT AUTO.",
-    en: ". Online booking, digital contract and VIT AUTO support.",
-    ar: ". حجز عبر الإنترنت وعقد رقمي ودعم من VIT AUTO.",
-    es: ". Reserva en línea, contrato digital y asistencia VIT AUTO.",
-    zh: "。在线预订、电子合同，并享 VIT AUTO 支持服务。",
+    fr: ". Réservation en ligne, reçu de réservation et assistance VIT AUTO.",
+    en: ". Online booking, booking receipt and VIT AUTO support.",
+    ar: ". حجز عبر الإنترنت وإيصال حجز ودعم من VIT AUTO.",
+    es: ". Reserva en línea, recibo de reserva y asistencia VIT AUTO.",
+    zh: "。在线预订、预订收据，并享 VIT AUTO 支持服务。",
   },
   "ville.empty": {
     fr: "Aucune annonce disponible à {ville} pour le moment. Découvrez tout le catalogue VIT AUTO.",

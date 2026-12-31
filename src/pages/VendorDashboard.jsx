@@ -785,7 +785,7 @@ function GererModal({ order, orderDetail, detailLoading, detailError, onClose, o
                   </div>
                 )}
 
-                {/* Contrat digital */}
+                {/* Reçu de réservation VIT AUTO (le contrat est celui du partenaire, émis dans Documents) */}
                 {contractId && (
                   <div style={{ marginTop:12 }}>
                     <Link to={`/contract/${order.id}`} target="_blank" rel="noopener noreferrer" className={styles.contractLinkLarge}>
