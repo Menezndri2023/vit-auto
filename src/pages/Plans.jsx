@@ -567,7 +567,7 @@ export default function Plans() {
       )}
 
       {/* ════ COMPARATIF — mêmes constantes que les verrous ════ */}
-      <ComparatifFormules fondateur={offre.ouverte ? { mois: fp.durationMonths } : null} />
+      <ComparatifFormules fondateur={offre.ouverte ? { mois: fp.durationMonths } : null} secteur={secteur} />
 
       {/* ════ COMMISSION TABLE ════ */}
       <section className={styles.commSection}>

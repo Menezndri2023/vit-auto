@@ -25,6 +25,14 @@ describe("Comparatif des formules", () => {
     expect(screen.queryByText("Offre Fondateur")).toBeNull();
   });
 
+  it("l'import par fichier suit le métier : présent pour la location, absent pour les loisirs", () => {
+    const { unmount } = renderPage(<ComparatifFormules secteur="loueur" />);
+    expect(screen.getByRole("rowheader", { name: "Import de flotte ou de catalogue par fichier" })).toBeInTheDocument();
+    unmount();
+    renderPage(<ComparatifFormules secteur="loisirs" />);
+    expect(screen.queryByRole("rowheader", { name: "Import de flotte ou de catalogue par fichier" })).toBeNull();
+  });
+
   it("offre ouverte : 4ᵉ colonne Fondateur, identique au Pro", () => {
     renderPage(<ComparatifFormules fondateur={{ mois: 12 }} />);
     expect(screen.getByRole("columnheader", { name: /Offre Fondateur/ })).toHaveTextContent("Pro offert 12 mois");

@@ -1,7 +1,7 @@
 import { Check, Minus } from "lucide-react";
 import { useI18n } from "../../context/I18nContext";
 import { PLAN_INCLUDED_BOOSTS } from "../../constants/subscriptionPlans";
-import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, PLACES_VITRINE_PAR_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, LIBELLE_PLAN, FEATURE_MIN_PLAN } from "../../constants/planFeatures";
+import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, PLACES_VITRINE_PAR_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, LIBELLE_PLAN, FEATURE_MIN_PLAN, GRATUIT_PAR_SECTEUR } from "../../constants/planFeatures";
 import styles from "./ComparatifFormules.module.css";
 
 // Tableau comparatif des formules (découpage des formules, exploitant
@@ -20,7 +20,12 @@ const ouvert = (palier, feature) => {
   return !!min && (RANG[palier] ?? 0) >= RANG[min];
 };
 
-export default function ComparatifFormules({ fondateur = null }) {
+// L'import par fichier n'existe que pour certains métiers (flotte, stock de
+// pièces) : la ligne suit le métier affiché dans les onglets de la page.
+const IMPORTS = ["outil.fleetImport", "outil.partsImport"];
+const aUnImport = (secteur) => !secteur || (GRATUIT_PAR_SECTEUR[secteur] || []).some((x) => IMPORTS.includes(x.key));
+
+export default function ComparatifFormules({ fondateur = null, secteur = null }) {
   const { t } = useI18n();
   const nombre = (v, illimite) => (v == null ? illimite : String(v));
   // Une ligne = un libellé + une valeur par palier (true/false ou texte).
@@ -34,7 +39,7 @@ export default function ComparatifFormules({ fondateur = null }) {
         [t("cmp.reservations"), [true, true, true]],
         [t("cmp.recu"), [true, true, true]],
         [t("cmp.pagePublique"), [true, true, true]],
-        [t("cmp.import"), outil("importFlotte")],
+        ...(aUnImport(secteur) ? [[t("cmp.import"), outil("importFlotte")]] : []),
         [t("cmp.acces"), PALIERS.map((p) => String(PLAN_SEATS[p] ?? 1))],
         [t("cmp.assistance"), PALIERS.map((p) => t("cmp.heures", { n: PLAN_SUPPORT_SLA_HOURS[p] ?? 72 }))],
       ],
