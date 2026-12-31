@@ -521,7 +521,7 @@ function Detail({ id }) {
           <p className={styles.intro}>{t("log.livraisonDeclareeTexte")}</p>
           <div className={styles.actions}>
             {reclamationOuverte
-              ? <p className={styles.maj}>Réclamation en cours : la réception se confirme une fois qu'elle est close par l'équipe VIT AUTO.</p>
+              ? <p className={styles.maj}>{t("log.reclamationEnCours")}</p>
               : <button type="button" className={styles.bouton} disabled={occupe} onClick={() => agir(`${base}/confirmer-livraison`, {}, t("log.receptionConfirmee"))}>{t("log.confirmerReception")}</button>}
           </div>
         </div>

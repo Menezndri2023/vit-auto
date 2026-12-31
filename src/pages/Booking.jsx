@@ -14,6 +14,7 @@ import { selectBestPromotionRule } from "../utils/promotion";
 import { computeLocationTotal as computeSeasonalLocationTotal, tranchesFacturees } from "../utils/seasonalPricing";
 import { getCustomerServiceContact } from "../utils/customerServiceContact";
 import { useI18n } from "../context/I18nContext";
+import { libelleOu } from "../utils/localeLangue";
 import PriceTag from "../components/PriceTag/PriceTag";
 import DeliveryMapPicker from "../components/DeliveryMapPicker/DeliveryMapPicker";
 import { especesUniquement } from "../constants/paiement";
@@ -1004,26 +1005,26 @@ export default function Booking() {
             {showDocumentStep && (
               <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "12px 14px", marginBottom: 18 }}>
                 <div style={{ fontWeight: 800, fontSize: ".88rem", color: "#0f1b3f", marginBottom: 6 }}>
-                  <Ico e="🪪" /> Documents à préparer pour {isTrial ? "cet essai" : "cette réservation"}
+                  <Ico e="🪪" /> {t(isTrial ? "bkf.docs.titreEssai" : "bkf.docs.titreResa")}
                 </div>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".83rem", color: "#475569", lineHeight: 1.7 }}>
                   <li>
-                    Pièce d'identité ou passeport
-                    {identitySatisfied && <span style={{ color: "#059669", fontWeight: 700 }}> — déjà fournie ✓</span>}
+                    {t("bkf.docs.identite")}
+                    {identitySatisfied && <span style={{ color: "#059669", fontWeight: 700 }}>{t("bkf.docs.dejaFournie")}</span>}
                   </li>
                   {needsLicenseDoc && (
                     <li>
-                      Permis de conduire{vehicle?.withDriver ? "" : " (véhicule conduit par vous-même)"}
-                      {licenseSatisfied && !licenseExpired && <span style={{ color: "#059669", fontWeight: 700 }}> — déjà fourni ✓</span>}
-                      {licenseExpired && <span style={{ color: "#b45309", fontWeight: 700 }}> — celui de votre profil a expiré</span>}
+                      {t("bkf.docs.permis")}{vehicle?.withDriver ? "" : t("bkf.docs.permisSoiMeme")}
+                      {licenseSatisfied && !licenseExpired && <span style={{ color: "#059669", fontWeight: 700 }}>{t("bkf.docs.dejaFourni")}</span>}
+                      {licenseExpired && <span style={{ color: "#b45309", fontWeight: 700 }}>{t("bkf.docs.expire")}</span>}
                     </li>
                   )}
                   {!needsLicenseDoc && vehicle?.withDriver && (
-                    <li style={{ color: "#059669" }}>Permis non requis — ce véhicule est fourni avec chauffeur</li>
+                    <li style={{ color: "#059669" }}>{t("bkf.docs.sansPermis")}</li>
                   )}
                 </ul>
                 <div style={{ fontSize: ".78rem", color: "#94a3b8", marginTop: 8 }}>
-                  Ils vous seront demandés à l'étape « Vos informations », pour conclure {isTrial ? "la demande" : "la réservation"}. Le partenaire les recevra avec votre {isTrial ? "demande" : "réservation"} et n'aura jamais à vous les redemander.
+                  {t(isTrial ? "bkf.docs.noteEssai" : "bkf.docs.noteResa")}
                 </div>
               </div>
             )}
@@ -1144,7 +1145,7 @@ export default function Booking() {
                 </div>
                 )}
               </div>
-              {!livraisonPossible && <p className={styles.distanceLabel}>Ce loueur ne livre pas ce véhicule : retrait en agence uniquement.</p>}
+              {!livraisonPossible && <p className={styles.distanceLabel}>{t("bkf.livraison.non")}</p>}
 
               {pickupMethod === "livraison" && (
                 <div className={styles.deliveryBlock}>
@@ -1198,7 +1199,7 @@ export default function Booking() {
                         {geoFeeLoading ? <span>{t("booking.calculating")}</span>
                           : geoFee != null ? <strong className={styles.feeAmount}>{fmt(deliveryFee)}</strong>
                           : fraisAConvenir ? <span className={styles.feePending}>{t("booking.deliveryFeeToAgree")}</span>
-                          : pickupPosition && !geoErreur ? <span className={styles.feePending}>Calculé à la confirmation</span>
+                          : pickupPosition && !geoErreur ? <span className={styles.feePending}>{t("bkf.livraison.aConfirmation")}</span>
                           : <span className={styles.feePending}>{t("booking.enableGpsToCalculate")}</span>}
                       </div>
                       {geoErreur && <p className={styles.errorMsg} role="alert"><Ico e="⚠" /> {geoErreur}</p>}
@@ -1298,27 +1299,27 @@ export default function Booking() {
 
             {isLeasing && (
               <>
-              <h3 className={styles.sectionTitle} style={{ marginTop: 18 }}>Votre situation</h3>
+              <h3 className={styles.sectionTitle} style={{ marginTop: 18 }}>{t("bkf.sit.titre")}</h3>
               <p className={styles.optionsNote} style={{ marginBottom: 12 }}>
-                Déclarative, pour que le vendeur étudie votre demande avec son organisme. Aucun document n'est demandé ici : l'organisme vous indiquera les pièces à fournir.
+                {t("bkf.sit.note")}
               </p>
               <div className={styles.row}>
                 <label className={styles.label}>
-                  Profession *
-                  <input id="fin-profession" className={styles.input} value={situation.profession} maxLength={80} placeholder="Ex : enseignant, commerçant…"
+                  {t("bkf.sit.profession")}
+                  <input id="fin-profession" className={styles.input} value={situation.profession} maxLength={80} placeholder={t("bkf.sit.professionEx")}
                     onChange={(e) => setSituation((p) => ({ ...p, profession: e.target.value }))} />
                 </label>
                 <label className={styles.label}>
-                  Revenus mensuels nets ({vehicle?.prixDevise || vehicle?.currency || ""}) *
+                  {t("bkf.sit.revenus", { devise: vehicle?.prixDevise || vehicle?.currency || "" })}
                   <input id="fin-revenus" className={styles.input} type="number" min="0" inputMode="decimal" value={situation.revenusMensuels}
                     onChange={(e) => setSituation((p) => ({ ...p, revenusMensuels: e.target.value }))} />
                 </label>
               </div>
               <label className={styles.label} style={{ marginTop: 10 }}>
-                Ancienneté dans cet emploi *
+                {t("bkf.sit.anciennete")}
                 <select id="fin-anciennete" className={styles.input} value={situation.anciennete} onChange={(e) => setSituation((p) => ({ ...p, anciennete: e.target.value }))}>
-                  <option value="">— Choisir —</option>
-                  {ANCIENNETES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  <option value="">{t("bkf.sit.choisir")}</option>
+                  {ANCIENNETES.map(([v, l]) => <option key={v} value={v}>{libelleOu(t, `bkf.sit.anc.${v}`, l)}</option>)}
                 </select>
               </label>
               </>
@@ -1459,7 +1460,7 @@ export default function Booking() {
                     <h3 className={styles.sectionTitle} style={{ marginTop: 16 }}>{t("booking.licenseDocTitle")}</h3>
                     {licenseExpired && (
                       <p style={{ background: "#fef3c7", border: "1px solid #fde68a", color: "#92400e", borderRadius: 8, padding: "8px 10px", fontSize: ".82rem", margin: "0 0 10px" }}>
-                        <Ico e="⚠" /> Le permis enregistré sur votre profil a expiré — joignez un permis en cours de validité pour cette réservation.
+                        <Ico e="⚠" /> {t("bkf.permisExpire")}
                       </p>
                     )}
                     <div className={styles.row}>
@@ -1570,9 +1571,7 @@ export default function Booking() {
                   {applyPoints && <strong style={{ color: "#059669" }}>-{fmt(loyaltyDiscountPreview)}</strong>}
                   {applyPoints && pointsRestants > 0 && (
                     <div style={{ flexBasis: "100%", fontSize: ".76rem", color: "#64748b", marginTop: 4 }}>
-                      {pointsRestants} point{pointsRestants > 1 ? "s" : ""} restent sur votre compte pour vos
-                      prochaines réservations — une réservation ne peut être réglée en points qu'à hauteur de
-                      {" "}{Math.round(MAX_LOYALTY_DISCOUNT_RATE * 100)}%.
+                      {t("bkf.points.restants", { n: pointsRestants, taux: Math.round(MAX_LOYALTY_DISCOUNT_RATE * 100) })}
                     </div>
                   )}
                 </div>

@@ -30,13 +30,13 @@ const OPTION_LABELS = {
 };
 
 // Formate une date ISO ou YYYY-MM-DD en "20 décembre 2025"
-const fmtDate = (d) => {
+const fmtDate = (d, lang = "fr") => {
   if (!d) return "—";
   try {
     // Évite le décalage UTC en splitant la chaîne ISO
     const [year, month, day] = d.toString().split("T")[0].split("-");
     return new Date(Number(year), Number(month) - 1, Number(day))
-      .toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+      .toLocaleDateString(localeDe(lang), { day: "numeric", month: "long", year: "numeric" });
   } catch { return d; }
 };
 
@@ -204,15 +204,15 @@ const BookingSuccess = () => {
         <div className={styles.contractHeader}>
           <div className={styles.contractLogo}>
             <strong>VIT AUTO</strong>
-            <span>Location & Vente de véhicules</span>
+            <span>{t("rcu.sousMarque")}</span>
           </div>
           <div className={styles.contractMeta}>
-            <div><span>N° de reçu</span><strong>{contractNumber}</strong></div>
-            <div><span>Date émission</span><strong>{today}</strong></div>
+            <div><span>{t("bsr.numRecu")}</span><strong>{contractNumber}</strong></div>
+            <div><span>{t("bsr.dateEmission")}</span><strong>{today}</strong></div>
             <div>
-              <span>Type</span>
+              <span>{t("bsr.type")}</span>
               <strong className={isEssai ? styles.tagEssai : styles.tagLocation}>
-                {isEssai ? "Essai" : isLeasing ? "Leasing" : "Location"}
+                {t(isEssai ? "bsr.t.essai" : isLeasing ? "bsr.t.leasing" : "bsr.t.location")}
               </strong>
             </div>
           </div>
@@ -221,28 +221,28 @@ const BookingSuccess = () => {
         <div className={styles.contractBody}>
           {/* Parties */}
           <div className={styles.contractSection}>
-            <h2>Parties</h2>
+            <h2>{t("bsr.parties")}</h2>
             <div className={styles.partiesGrid}>
               <div className={styles.party}>
-                <h3>{isEssai ? "Le Vendeur" : "Le Bailleur"}</h3>
+                <h3>{t(isEssai ? "bsr.vendeur" : "bsr.bailleur")}</h3>
                 {/* Le bailleur est le PARTENAIRE propriétaire du véhicule : le
                     client le paie directement. VIT AUTO n'est que la plateforme
                     de mise en relation (bloc ci-dessous). */}
-                <p><strong>{booking.partnerName || "Le partenaire propriétaire du véhicule"}</strong></p>
+                <p><strong>{booking.partnerName || t("bsr.partProprio")}</strong></p>
                 {booking.partnerCity && <p>{booking.partnerCity}</p>}
                 {/* Seulement si l'identité du partenaire est vérifiée (14/12/2026). */}
-                {booking.partnerIdentiteVerifiee && <p>Identité du partenaire vérifiée par VIT AUTO</p>}
+                {booking.partnerIdentiteVerifiee && <p>{t("bsr.partVerifie")}</p>}
               </div>
               <div className={styles.party}>
-                <h3>Plateforme de mise en relation</h3>
+                <h3>{t("bsr.plateforme")}</h3>
                 <p><strong>{COMPANY.name}</strong></p>
-                <p>Éditée par {COMPANY.legalName} {COMPANY.legalForm}</p>
+                <p>{t("bsr.editee", { societe: `${COMPANY.legalName} ${COMPANY.legalForm}` })}</p>
                 <p>RC {COMPANY.rc} Casablanca · ICE {COMPANY.ice}</p>
                 <p>{COMPANY_ADDRESS}</p>
                 <p>{COMPANY.email}</p>
               </div>
               <div className={styles.party}>
-                <h3>Le Locataire</h3>
+                <h3>{t("bsr.locataire")}</h3>
                 <p><strong>{booking.firstName} {booking.lastName}</strong></p>
                 <p>{booking.email}</p>
                 <p>{booking.phone}</p>
@@ -260,35 +260,35 @@ const BookingSuccess = () => {
 
           {/* Véhicule */}
           <div className={styles.contractSection}>
-            <h2>Véhicule concerné</h2>
+            <h2>{t("rcu.vehicule")}</h2>
             <div className={styles.infoGrid}>
-              <div className={styles.infoItem}><span>Modèle</span><strong>{booking.vehicleName}</strong></div>
-              <div className={styles.infoItem}><span>Type</span><strong>{booking.vehicleType || "—"}</strong></div>
-              <div className={styles.infoItem}><span>Mode</span><strong>{booking.vehicleMode || "Location"}</strong></div>
-              <div className={styles.infoItem}><span>Tarif journalier</span><strong><PriceTag amountUSD={booking.pricePerDay || 0} pinnedCurrency={devise} devisePrix={booking.pricePerDayDevise} enteredAmount={booking.pricePerDayEntered} enteredCurrency={booking.priceEntryCurrency} /></strong></div>
+              <div className={styles.infoItem}><span>{t("bsr.modele")}</span><strong>{booking.vehicleName}</strong></div>
+              <div className={styles.infoItem}><span>{t("bsr.type")}</span><strong>{booking.vehicleType || "—"}</strong></div>
+              <div className={styles.infoItem}><span>{t("bsr.mode")}</span><strong>{booking.vehicleMode || t("bsr.t.location")}</strong></div>
+              <div className={styles.infoItem}><span>{t("rcu.tarifJour")}</span><strong><PriceTag amountUSD={booking.pricePerDay || 0} pinnedCurrency={devise} devisePrix={booking.pricePerDayDevise} enteredAmount={booking.pricePerDayEntered} enteredCurrency={booking.priceEntryCurrency} /></strong></div>
             </div>
           </div>
 
           {/* Modalités */}
           {isEssai ? (
             <div className={styles.contractSection}>
-              <h2>Modalités de l'essai</h2>
+              <h2>{t("bsr.modEssai")}</h2>
               <div className={styles.infoGrid}>
-                <div className={styles.infoItem}><span>Date RDV</span><strong>{fmtDate(booking.preferredDate)}</strong></div>
-                <div className={styles.infoItem}><span>Heure</span><strong>{booking.preferredTime || "—"}</strong></div>
-                <div className={styles.infoItem}><span>Notes</span><strong>{booking.notes || "Aucune"}</strong></div>
+                <div className={styles.infoItem}><span>{t("bsr.dateRdv")}</span><strong>{fmtDate(booking.preferredDate, lang)}</strong></div>
+                <div className={styles.infoItem}><span>{t("bsr.heure")}</span><strong>{booking.preferredTime || "—"}</strong></div>
+                <div className={styles.infoItem}><span>{t("bsr.notes")}</span><strong>{booking.notes || t("bsr.aucune")}</strong></div>
               </div>
             </div>
           ) : (
             <div className={styles.contractSection}>
-              <h2>Modalités de location</h2>
+              <h2>{t("bsr.modLoc")}</h2>
               <div className={styles.infoGrid}>
-                <div className={styles.infoItem}><span>Date début</span><strong>{fmtDate(booking.startDate)}</strong></div>
-                <div className={styles.infoItem}><span>Date fin</span><strong>{fmtDate(booking.endDate)}</strong></div>
-                <div className={styles.infoItem}><span>Durée</span><strong>{booking.days} jour{booking.days > 1 ? "s" : ""}</strong></div>
-                <div className={styles.infoItem}><span>Lieu de prise en charge</span><strong>{booking.pickupLocation || booking.pickupAddress || "—"}</strong></div>
+                <div className={styles.infoItem}><span>{t("rcu.debut")}</span><strong>{fmtDate(booking.startDate, lang)}</strong></div>
+                <div className={styles.infoItem}><span>{t("rcu.fin")}</span><strong>{fmtDate(booking.endDate, lang)}</strong></div>
+                <div className={styles.infoItem}><span>{t("rcu.duree")}</span><strong>{t(booking.days > 1 ? "rcu.jours" : "rcu.jour", { n: booking.days })}</strong></div>
+                <div className={styles.infoItem}><span>{t("bsr.lieuPrise")}</span><strong>{booking.pickupLocation || booking.pickupAddress || "—"}</strong></div>
                 {activeOptions.length > 0 && (
-                  <div className={styles.infoItem}><span>Options</span><strong>{activeOptions.join(", ")}</strong></div>
+                  <div className={styles.infoItem}><span>{t("rcu.options")}</span><strong>{activeOptions.join(", ")}</strong></div>
                 )}
               </div>
             </div>
@@ -296,28 +296,28 @@ const BookingSuccess = () => {
 
           {/* Conditions financières */}
           <div className={styles.contractSection}>
-            <h2>Conditions financières</h2>
+            <h2>{t("rcu.finances")}</h2>
             <div className={styles.financialTable}>
               {!isEssai && (
                 <>
-                  <div className={styles.fRow}><span>Prix de base</span><span>{fmt(booking.baseTotal || 0)}</span></div>
-                  <div className={styles.fRow}><span>Options</span><span>{fmt(booking.optionsTotal || 0)}</span></div>
+                  <div className={styles.fRow}><span>{t("bsr.prixBase")}</span><span>{fmt(booking.baseTotal || 0)}</span></div>
+                  <div className={styles.fRow}><span>{t("rcu.options")}</span><span>{fmt(booking.optionsTotal || 0)}</span></div>
                 </>
               )}
-              {booking.fraisService > 0 && <div className={styles.fRow}><span>Frais de service plateforme</span><span>{fmt(booking.fraisService)}</span></div>}
+              {booking.fraisService > 0 && <div className={styles.fRow}><span>{t("rcu.frais")}</span><span>{fmt(booking.fraisService)}</span></div>}
               <div className={`${styles.fRow} ${styles.fRowTotal}`}>
-                <span>Total à payer</span>
+                <span>{t("bsr.totalPayer")}</span>
                 {/* montantTotal = champ backend, total = champ frontend booking */}
                 <span>{montantsDevise ? fmt(booking.montantTotal || booking.total || 0) : <PriceTag amountUSD={booking.montantTotal || booking.total || 0} pinnedCurrency={devise} />}</span>
               </div>
               {!isEssai && (booking.cautionAmount > 0) && (
                 <div className={`${styles.fRow} ${styles.fRowCaution}`}>
-                  <span>Caution — à régler au partenaire sur place (restituée au retour)</span>
+                  <span>{t("bsr.caution")}</span>
                   <span>{fmt(booking.cautionAmount)}</span>
                 </div>
               )}
               <div className={styles.fRow} style={{ color: "#64748b", fontSize: "0.82rem" }}>
-                <span>Mode de paiement</span>
+                <span>{t("bsr.modePaiement")}</span>
                 <span>{modePaiement}</span>
               </div>
             </div>
@@ -325,8 +325,10 @@ const BookingSuccess = () => {
 
           {/* Conditions générales */}
           <div className={styles.contractSection}>
-            <h2>Conditions générales</h2>
-            <ol className={styles.conditionsList}>
+            <h2>{t("rcu.conditions")}</h2>
+            {/* Comme le reçu /contract : conditions en français, qui fait foi. */}
+            {lang !== "fr" && <p role="note" style={{ fontSize: ".85rem", color: "#1e3a8a", margin: "0 0 10px" }}>{t("rcu.foi")}</p>}
+            <ol className={styles.conditionsList} lang="fr" dir="ltr">
               {CONDITIONS.map((c, i) => (
                 <li key={i}>{c.replace(/^\d+\.\s/, "")}</li>
               ))}
@@ -335,21 +337,21 @@ const BookingSuccess = () => {
 
           {/* Signature */}
           <div className={styles.contractSection}>
-            <h2>Signatures</h2>
+            <h2>{t("bsr.signatures")}</h2>
             <div className={styles.signaturesGrid}>
               <div className={styles.signatureBox}>
-                <p>{isEssai ? "Le Vendeur" : "Le Bailleur"}</p>
+                <p>{t(isEssai ? "bsr.vendeur" : "bsr.bailleur")}</p>
                 <div className={styles.signatureLine}>
-                  <em>{booking.partnerName || "Le partenaire"}</em>
+                  <em>{booking.partnerName || t("bsr.lePartenaire")}</em>
                 </div>
-                <small>Acceptation à la confirmation de la demande</small>
+                <small>{t("bsr.accPart")}</small>
               </div>
               <div className={styles.signatureBox}>
-                <p>Le Locataire</p>
+                <p>{t("bsr.locataire")}</p>
                 <div className={styles.signatureLine}>
                   <em>{booking.firstName} {booking.lastName}</em>
                 </div>
-                <small>Accepté lors de la réservation en ligne</small>
+                <small>{t("bsr.accClient")}</small>
               </div>
             </div>
           </div>
@@ -359,8 +361,8 @@ const BookingSuccess = () => {
           {/* Aligné sur le reçu /contract (accord de l'exploitant, 31/12/2026) : ce
               document récapitule la demande et son acceptation ; il n'est pas un
               contrat de location définitif. */}
-          <p>Ce document est un reçu de réservation : il ne remplace pas un contrat de location définitif, que le partenaire peut délivrer s'il le souhaite.</p>
-          <p>VIT AUTO — {today} — Réf. {contractNumber}</p>
+          <p>{t("bsr.pied")}</p>
+          <p>VIT AUTO — {today} — {t("bs.ref")} {contractNumber}</p>
         </div>
       </div>
       )}

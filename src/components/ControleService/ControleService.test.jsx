@@ -32,3 +32,20 @@ describe("Code de remise — commandes de pièces", () => {
     expect(container.textContent).not.toMatch(/Code de remise/);
   });
 });
+
+// Traduit le 31/12/2026 (audit des fenêtres F2).
+describe("Code de remise — langues", () => {
+  it("en arabe : titre, consigne et bouton traduits ; en espagnol côté partenaire", () => {
+    localStorage.setItem("vit_lang", "ar");
+    const { unmount } = renderPage(<CodeRemiseClient booking={{ id: ID, type: "location", status: "confirmed" }} token="t" />);
+    expect(screen.getByText("رمز التسليم")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "عرض رمزي" })).toBeTruthy();
+    expect(screen.queryByText(/Code de remise|Afficher mon code/)).toBeNull();
+    unmount();
+    localStorage.setItem("vit_lang", "es");
+    renderPage(<SaisieCodeRemise bookingId={ID} type="location" statut="confirmed" token="t" />);
+    expect(screen.getByText("Código de entrega del cliente")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Confirmar" })).toBeTruthy();
+    localStorage.clear();
+  });
+});

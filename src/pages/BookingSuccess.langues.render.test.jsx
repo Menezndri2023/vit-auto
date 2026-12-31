@@ -49,4 +49,20 @@ describe("Confirmation de réservation — langues", () => {
     expect(screen.getByText("Suivre ma demande")).toBeTruthy();
     expect(screen.getByText("Voir d'autres pièces")).toBeTruthy();
   });
+  // Reçu de location traduit (audit des fenêtres F2, 31/12/2026) ; conditions
+  // générales laissées en français avec la mention « la version française fait foi ».
+  it("en anglais : reçu de location traduit, conditions en français qui fait foi", async () => {
+    monter("en", { type: "location", status: "pending", reference: "VA-88", firstName: "Sara", lastName: "B", vehicleName: "Dacia Logan",
+      startDate: "2027-01-05", endDate: "2027-01-08", days: 3, montantTotal: 900, devise: "MAD", cautionAmount: 3000, baseTotal: 900 });
+    expect(await screen.findByText("Receipt no.")).toBeTruthy();
+    expect(screen.getAllByText("The Lessor").length).toBe(2);
+    expect(screen.getAllByText("The Renter").length).toBeGreaterThan(0);
+    expect(screen.getByText("Rental details")).toBeTruthy();
+    expect(screen.getByText("3 days")).toBeTruthy();
+    expect(screen.getByText(/^(5 January|January 5,) 2027$/)).toBeTruthy();
+    expect(screen.getByText("Deposit — paid to the partner on site (refunded on return)")).toBeTruthy();
+    expect(screen.getByText(/does not replace a final rental contract/)).toBeTruthy();
+    expect(screen.getByText(/Le locataire s'engage à restituer/)).toBeTruthy();
+    expect(screen.queryByText(/Modalités de location|Le Bailleur|Total à payer/)).toBeNull();
+  });
 });
