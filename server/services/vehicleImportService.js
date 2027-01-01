@@ -699,6 +699,22 @@ const KEY_FIELD_LABELS = {
   adresse:      "Adresse",
 };
 
+// Champs repris dans le brouillon d'une ligne refusée — mêmes noms que l'état
+// `vehicle` du formulaire de publication (VendorSubmit.jsx).
+const CHAMPS_BROUILLON = ["title", "marque", "modele", "annee", "couleur", "kilometrage", "etat", "carburant", "transmission",
+  "nombrePlaces", "nombrePortes", "climatisation", "pricePerDay", "priceForSale", "caution", "ville", "adresse", "description"];
+
+export function brouillonDeLigne(data = {}) {
+  const b = {};
+  for (const k of CHAMPS_BROUILLON) {
+    const v = data[k];
+    if (v === undefined || v === null || v === "") continue;
+    if (typeof v === "string") b[k] = v.slice(0, 2000);
+    else if (typeof v === "number" || typeof v === "boolean") b[k] = v;
+  }
+  return Object.keys(b).length ? b : null;
+}
+
 function findMissingKeyFields(data) {
   const missing = [];
   if (!(Number(data.pricePerDay) > 0) && !(Number(data.priceForSale) > 0)) missing.push("price");
@@ -723,6 +739,7 @@ async function processVehicleImportRow(batch, rawRow, rowIndex, budgetDeadline, 
         rowIndex, status: "error", vehicleLabel,
         errors: ["Type d'annonce manquant ou invalide (attendu : location ou vente)"],
         warnings: rowWarnings,
+        brouillon: brouillonDeLigne(data),
       };
     }
 

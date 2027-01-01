@@ -207,3 +207,15 @@
 .resultWarningText { margin: 2px 0; font-size: 0.8rem; color: #92400e; }
 
 .resultActions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* Lot I1 (31/12) : « Compléter » / « Publier cette ligne » au bout de la ligne. */
+.resultAction {
+  flex-shrink: 0; align-self: center; min-height: 44px; padding: 0 14px;
+  display: inline-flex; align-items: center; border-radius: 10px;
+  border: 1px solid #f97316; background: #fff; color: #c2410c;
+  font-size: 0.85rem; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.resultAction:hover { background: #fff7ed; }
+.resultRow { flex-wrap: wrap; }
+.resultInfo { flex: 1 1 200px; min-width: 0; }
+.resultAction { margin-left: auto; }

@@ -10,6 +10,7 @@ import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
 import { useOutils } from "../hooks/useOutils";
 import { useI18n } from "../context/I18nContext";
 import { libelleOu } from "../utils/localeLangue";
+import { brouillonEnCours, ecrireBrouillonPublication } from "../utils/brouillonImport";
 
 const METHODS = (isExport) => [
   {
@@ -66,6 +67,12 @@ const PartnerFleetImport = () => {
   const [searchParams] = useSearchParams();
   const isExport = searchParams.get("type") === "export";
   const { user } = useAuth();
+  // Ligne refusée → formulaire de publication pré-rempli (lot I1, 31/12).
+  const publierLigne = (r) => {
+    const uid = user?.id || user?._id;
+    if (brouillonEnCours(uid) && !window.confirm(t("fi.r.remplacerBrouillon"))) return;
+    if (ecrireBrouillonPublication(uid, r.brouillon)) navigate("/vendor/publish");
+  };
   const { success, error } = useToast();
   // Sans le palier, le partenaire préparait son fichier, l'envoyait, et
   // apprenait le refus à l'analyse : le cadenas est désormais lu avant.
@@ -609,6 +616,19 @@ const PartnerFleetImport = () => {
                           </p>
                         )}
                       </div>
+                      {/* Lot I1 (31/12) : l'annonce créée incomplète s'ouvre dans sa
+                          fenêtre de modification ; la ligne refusée pré-remplit
+                          le formulaire de publication. */}
+                      {!isExport && r.status === "created" && r.vehicleId && r.missingKeyFields?.length > 0 && (
+                        <Link to={`/vendor/dashboard?modifier=vehicule:${r.vehicleId}`} className={styles.resultAction}>
+                          {t("fi.r.completer")}
+                        </Link>
+                      )}
+                      {!isExport && r.status === "error" && r.brouillon && (
+                        <button type="button" className={styles.resultAction} onClick={() => publierLigne(r)}>
+                          {t("fi.r.publierLigne")}
+                        </button>
+                      )}
                     </li>
                   );
                 })}

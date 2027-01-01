@@ -264,6 +264,28 @@ describe("createImportBatch — résumé des champs essentiels manquants", () =>
     expect(batch.incompleteCount).toBe(0);
     expect(batch.missingFieldsBreakdown).toBeNull();
   }, 20000);
+
+  // Lot I1 (31/12) : la ligne refusée garde ce que le fichier contenait, pour
+  // pré-remplir le formulaire de publication (« Publier cette ligne »).
+  it("ligne refusée (type illisible) : brouillon des champs lus, sans image", async () => {
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
+    const rows = [
+      "Titre,Marque,Modele,Annee,TypeAnnonce,Carburant,PrixParJour,Ville,PhotosURLs",
+      "Dacia Logan 2021,Dacia,Logan,2021,location,Diesel,300,Casablanca,",
+      "Kia Picanto 2022,Kia,Picanto,2022,???,Essence,250,Rabat,https://exemple.test/p.jpg",
+    ];
+    const { req, res } = mockReqRes({ user: partner, body: { source: "csv", fileBase64: csvBase64(rows), fileName: "f.csv" } });
+    await createImportBatch(req, res);
+    expect(res.statusCode).toBe(202);
+    const batch = await waitForBatchCompletion(res.body.batchId);
+    const refusee = batch.results.find((r) => r.status === "error");
+    expect(refusee, JSON.stringify(batch.results)).toBeTruthy();
+    expect(refusee.brouillon).toMatchObject({ marque: "Kia", modele: "Picanto", annee: 2022, ville: "Rabat" });
+    expect(Number(refusee.brouillon.pricePerDay)).toBe(250);
+    expect(JSON.stringify(refusee.brouillon)).not.toMatch(/exemple\.test/);
+    // Une ligne créée n'a pas de brouillon.
+    expect(batch.results.find((r) => r.status === "created").brouillon ?? null).toBeNull();
+  }, 20000);
 });
 
 describe("listImportBatches", () => {

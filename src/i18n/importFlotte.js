@@ -117,6 +117,9 @@ const importFlotte = {
   "fi.r.ligne": { fr: "{n} ligne", en: "{n} row", ar: "سطر {n}", es: "{n} fila", zh: "{n} 行" },
   "fi.r.ligneN": { fr: "Ligne {n}", en: "Row {n}", ar: "السطر {n}", es: "Fila {n}", zh: "第 {n} 行" },
   "fi.r.aCompleter": { fr: "À compléter avant publication : {champs}", en: "To complete before publishing: {champs}", ar: "يجب إكماله قبل النشر: {champs}", es: "A completar antes de publicar: {champs}", zh: "发布前需补全：{champs}" },
+  "fi.r.completer": { fr: "Compléter", en: "Complete", ar: "إكمال", es: "Completar", zh: "补全" },
+  "fi.r.publierLigne": { fr: "Publier cette ligne", en: "Publish this row", ar: "نشر هذا السطر", es: "Publicar esta línea", zh: "发布此行" },
+  "fi.r.remplacerBrouillon": { fr: "Une publication est déjà en cours de saisie. La remplacer par cette ligne ?", en: "A listing is already being drafted. Replace it with this row?", ar: "هناك إعلان قيد الإدخال بالفعل. هل تريد استبداله بهذا السطر؟", es: "Ya hay un anuncio en curso. ¿Reemplazarlo por esta línea?", zh: "已有一则正在填写的发布。要用此行替换吗？" },
   "fi.r.voir": { fr: "Voir mes annonces →", en: "See my listings →", ar: "عرض إعلاناتي ←", es: "Ver mis anuncios →", zh: "查看我的信息 →" },
   "fi.r.nouvel": { fr: "Nouvel import", en: "New import", ar: "استيراد جديد", es: "Nueva importación", zh: "新的导入" },
 };

@@ -17,6 +17,10 @@ const resultSchema = new mongoose.Schema({
   // ville/adresse) — voir findMissingKeyFields dans vehicleImportService.js.
   // Vide/absent pour les lignes non "created" (erreur, doublon).
   missingKeyFields: { type: [String], default: [] },
+  // Ligne refusée (lot I1, 31/12) : ce que le fichier contenait déjà, pour
+  // pré-remplir le formulaire de publication (« Publier cette ligne »).
+  // Champs texte et nombres seulement, jamais d'image ni de coordonnées.
+  brouillon: { type: mongoose.Schema.Types.Mixed, default: null },
 }, {
   _id: false,
   // "errors" est un nom de chemin réservé par Mongoose (utilisé en interne pour

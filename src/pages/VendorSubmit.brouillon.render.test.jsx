@@ -43,3 +43,22 @@ describe("Publication d'un brouillon chauffeur incomplet", () => {
     }
   });
 });
+
+// Lot I1 (31/12/2026) : une ligne refusée à l'import de flotte écrit ce
+// brouillon ; le formulaire s'ouvre avec les valeurs du fichier.
+describe("Publication pré-remplie depuis une ligne d'import", () => {
+  it("le brouillon écrit par l'import remplit le formulaire", async () => {
+    const { ecrireBrouillonPublication } = await import("../utils/brouillonImport");
+    const p = utilisateurTest("partenaire", { id: "u-import", kycStatus: "VERIFIE", partnerActivity: "loueur" });
+    expect(ecrireBrouillonPublication("u-import", { marque: "Kia", modele: "Picanto", annee: 2022, pricePerDay: 250, ville: "Rabat" })).toBe(true);
+    connecter(p);
+    simulerApi({ user: p });
+    try {
+      renderPage(<VendorSubmit />, { route: "/vendor/submit", path: "/vendor/submit" });
+      expect(await screen.findByDisplayValue("Kia", undefined, { timeout: 5000 })).toBeTruthy();
+      expect(screen.getByDisplayValue("Picanto")).toBeTruthy();
+    } finally {
+      localStorage.clear();
+    }
+  });
+});

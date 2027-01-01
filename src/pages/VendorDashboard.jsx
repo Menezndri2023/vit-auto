@@ -2695,6 +2695,9 @@ export default function VendorDashboard() {
       // lève rien. On échoue donc explicitement, comme le fait déjà le
       // formulaire équivalent de l'administration.
       if (!r.ok || !d?.vehicle) throw new Error("Annonce indisponible");
+      // Ouverte par son identifiant seul (?modifier=vehicule:<id>) : le titre
+      // de la fenêtre reprend celui de l'annonce chargée.
+      if (!vehicle.name) setEditModal((m) => (m && String(m._id || m.id) === String(vid) ? { ...m, name: d.vehicle.title || [d.vehicle.marque, d.vehicle.modele].filter(Boolean).join(" ") } : m));
       // Zéro conversion (2026-12-06) : le formulaire travaille dans la devise
       // de l'annonce (`prixDevise`) et renvoie les montants tels quels, avec
       // `prixDevise`. Seule une annonce d'avant le 2026-12-03 (montants en
@@ -3641,7 +3644,7 @@ export default function VendorDashboard() {
   useEffect(() => { loadMyDrivers(); }, [loadMyDrivers]);
   useEffect(() => { loadMyActivities(); }, [loadMyActivities]);
   // « Modifier » depuis Mon compte → Mes publications (26/12/2026) :
-  // ?modifier=chauffeur:<id> | activite:<id> | piece:<id> ouvre directement la
+  // ?modifier=chauffeur:<id> | activite:<id> | piece:<id> | vehicule:<id> ouvre directement la
   // fenêtre de modification de cette annonce, une seule fois, puis retire le
   // paramètre de l'adresse (un retour arrière ne la rouvre pas).
   const modifierDemande = useRef(searchParams.get("modifier"));
@@ -3649,6 +3652,15 @@ export default function VendorDashboard() {
     const demande = modifierDemande.current;
     if (!demande) return;
     const [genre, id] = demande.split(":");
+    // Véhicule (import de flotte, lot I1, 31/12) : la fenêtre recharge
+    // l'annonce complète par son identifiant, la liste n'est pas nécessaire.
+    if (genre === "vehicule" && id) {
+      modifierDemande.current = null;
+      const url = new URL(window.location.href); url.searchParams.delete("modifier");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      handleOpenEdit(myVehicles.find((v) => String(v.id || v._id) === id) || { _id: id, name: "" });
+      return;
+    }
     const sources = { chauffeur: [myDrivers, driverLoading, openDriverEdit], activite: [myActivities, activityLoading, openActivityEdit], piece: [myParts, partLoading, openPartEdit] };
     const source = sources[genre];
     if (!source || !id) { modifierDemande.current = null; return; }
