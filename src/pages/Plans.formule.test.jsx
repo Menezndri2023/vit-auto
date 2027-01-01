@@ -66,6 +66,12 @@ describe("Page Tarifs — bouton selon la formule", () => {
     expect(await bouton(/Renouveler ma formule/)).not.toBeDisabled();
   });
 
+  it("abonné Pro à 6 jours, reconduction automatique : rien à commander, géré dans Ma formule", async () => {
+    partenaire({ plan: "business", statut: "plan", abonnement: { plan: "business", jusquau: dans(6), renouvellementAuto: true }, outils: {} });
+    expect(await bouton(/Renouvellement automatique le/)).toBeDisabled();
+    expect(screen.getByText(/Pour l'arrêter : Mon compte › Ma formule/)).toBeInTheDocument();
+  });
+
   it("Fondateur à 20 jours de la fin de l'offre : le Pro se commande pour prendre le relais", async () => {
     partenaire({ plan: "business", statut: "fondateur", fondateurJusquau: dans(20), abonnement: null, outils: {} });
     expect(await bouton(/Garder l'Espace Pro après l'offre/)).not.toBeDisabled();

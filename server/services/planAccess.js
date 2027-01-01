@@ -162,9 +162,9 @@ export async function verdictsOutils(user, { maintenant = () => new Date() } = {
   // formules en tire la carte « Votre formule » et propose de renouveler dans
   // les 30 derniers jours — le renouvellement s'ajoute à la fin en cours.
   const sub = ctx.raison === "admin" ? null
-    : await Subscription.findOne({ vendor: ctx.proprietaireId }).select("plan planDetails").lean();
+    : await Subscription.findOne({ vendor: ctx.proprietaireId }).select("plan planDetails renouvellementAuto").lean();
   const abonnement = planActifDe(sub)
-    ? { plan: sub.plan, jusquau: sub.planDetails.endDate, essai: !!sub.planDetails.isTrial }
+    ? { plan: sub.plan, jusquau: sub.planDetails.endDate, essai: !!sub.planDetails.isTrial, renouvellementAuto: !!sub.renouvellementAuto && !sub.planDetails.isTrial }
     : null;
   return { plan: ctx.plan ?? null, statut: ctx.raison, fondateurJusquau, abonnement, outils };
 }

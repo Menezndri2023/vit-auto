@@ -467,6 +467,35 @@ export const dispatch = {
     });
   },
 
+  // ── WhatsApp partenaire : formule qui va s'arrêter (01/01/2027) ───────────
+  // Modèle approuvé par Meta le 01/01/2027 :
+  //   nom : rappel_formule_partenaire — catégorie Utilitaire — langue fr
+  //   corps : « Bonjour {{1}}, votre formule {{2}} VIT AUTO se termine le
+  //            {{3}}. Renouvelez-la depuis Mon compte › Ma formule sur
+  //            vit-auto.com. » + bouton « Renouveler » (vit-auto.com/plans).
+  // Envoyé seulement quand la formule s'arrête vraiment (rappelsFormules.js).
+  async rappelFormulePartenaire(partnerId, { formule, date }) {
+    if (!partnerId) return;
+    const User = (await import("../models/User.js")).default;
+    const owner = await User.findById(partnerId).select("firstName phone isTestAccount").lean();
+    if (!owner?.phone || owner.isTestAccount) return;
+    const court = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n) || "—";
+    await enqueue(QUEUE_NAMES.WHATSAPP, "rappel_formule_partenaire_wa", {
+      to:       owner.phone,
+      template: "rappel_formule_partenaire",
+      language: "fr",
+      userId:   partnerId.toString(),
+      components: [{
+        type: "body",
+        parameters: [
+          { type: "text", text: court(owner.firstName || "Partenaire", 60) },
+          { type: "text", text: court(formule, 60) },
+          { type: "text", text: court(date, 20) },
+        ],
+      }],
+    });
+  },
+
   // ── KYC ───────────────────────────────────────────────────────────────────
   async kycSubmitted(userId, userEmail, firstName) {
     await Promise.allSettled([

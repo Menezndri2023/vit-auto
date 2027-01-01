@@ -11,7 +11,7 @@ import {
   getPartnerInsights,
   exportPartnerInsights,
   adminGrantTrial,
-  getCommandesFacturees, adminAnnulerCommande,
+  getCommandesFacturees, adminAnnulerCommande, changerRenouvellement,
 } from "../controllers/subscriptionController.js";
 import { authenticate as protect, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
@@ -25,6 +25,8 @@ const router = express.Router();
 router.get("/me",            protect, getMySubscription);
 // Cadenas des outils, lus AVANT le clic (voir planAccess.verdictsOutils).
 router.get("/outils",        protect, getMesOutils);
+// Reconduction automatique de la formule payée : arrêter / réactiver (01/01/2027).
+router.patch("/renouvellement", protect, changerRenouvellement);
 // Statistiques de performance — le contrôleur vérifie lui-même l'abonnement
 // actif et répond 403 avec un message explicite, plutôt qu'un middleware
 // générique : le partenaire doit savoir CE QUI l'en sépare.

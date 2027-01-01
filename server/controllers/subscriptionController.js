@@ -242,6 +242,10 @@ export const activatePlan = async (req, res) => {
     const r = await activerPlanPaye(sub, commande, { statutFinal: "facture", debut: debutRelais });
     if (!r.ok) return res.status(409).json({ message: r.message });
     const actif = r.subscription;
+    // Commande passée sous les conditions du 01/01/2027 : reconduction
+    // automatique, que le partenaire peut arrêter dans Ma formule.
+    await Subscription.updateOne({ _id: actif._id }, { $set: { renouvellementAuto: true } });
+    actif.renouvellementAuto = true;
     const libelle = libelleAbonnement(planTier, dureeMois);
     // Facturée le mois où la formule démarre : le relais d'une Offre Fondateur
     // qui finit en février figure sur la facture de février, pas de janvier.
@@ -265,7 +269,8 @@ export const activatePlan = async (req, res) => {
       message: (relais
         ? `Votre formule ${LIBELLE_PLAN[planTier] || planTier} prendra le relais de votre Offre Partenaire Fondateur le ${demarre.toLocaleDateString("fr-FR")} et restera active jusqu'au ${fin}.`
         : `Votre formule ${LIBELLE_PLAN[planTier] || planTier} est active jusqu'au ${fin}.`)
-        + (montant > 0 ? ` Le montant (${formaterMontant(montant, devise)}) figurera sur votre facture de ${mois}, à régler avant le ${echeanceDeFacturation(demarre).toLocaleDateString("fr-FR")}.` : ""),
+        + (montant > 0 ? ` Le montant (${formaterMontant(montant, devise)}) figurera sur votre facture de ${mois}, à régler avant le ${echeanceDeFacturation(demarre).toLocaleDateString("fr-FR")}.` : "")
+        + " Elle se renouvelle automatiquement à cette date, sauf si vous arrêtez le renouvellement dans Mon compte › Ma formule.",
       commande: { reference: commande.reference, montant, devise, type: "abonnement", id: String(actif._id), entree: String(commande._id), facturation: "facture_mensuelle", moisFacture: mois },
       subscription: actif,
     });
@@ -684,7 +689,9 @@ async function syncOwnerPlanOnVehicles(vendorId, plan, endDate) {
 // ou « facture » (commande facturée sur la facture mensuelle, 01/01/2027).
 // `debut` (01/01/2027) : date de démarrage future — relais d'une Offre
 // Partenaire Fondateur, commandé dans ses 30 derniers jours.
-export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "completed", debut = null } = {}) {
+// `reconduction` : renouvellement automatique (services/rappelsFormules.js),
+// qui prévient lui-même le partenaire — pas de second « plan actif ».
+export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "completed", debut = null, reconduction = false } = {}) {
   const bascule = await Subscription.updateOne(
     { _id: subDoc._id, paymentHistory: { $elemMatch: { _id: entryDoc._id, status: "pending" } } },
     { $set: { "paymentHistory.$.status": statutFinal } }
@@ -724,7 +731,7 @@ export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "complet
 
   // Le partenaire doit savoir que son plan est actif : sans cela, il attend
   // une réponse qui ne vient jamais et redemande.
-  await Notification.create({
+  if (!reconduction) await Notification.create({
     user: sub.vendor,
     type: "system",
     titre: "✅ Votre plan est actif",
@@ -909,6 +916,30 @@ export const getCommandesFacturees = async (_req, res) => {
   } catch (err) {
     logger.error("getCommandesFacturees:", err);
     res.status(500).json({ message: "Erreur récupération des commandes facturées." });
+  }
+};
+
+// ── Partenaire : arrêter / réactiver la reconduction automatique ───────────
+// Une formule payée en cours seulement (un essai n'est jamais reconduit).
+export const changerRenouvellement = async (req, res) => {
+  try {
+    if (typeof req.body?.actif !== "boolean") return res.status(400).json({ message: "Indiquez actif : true ou false." });
+    const sub = await Subscription.findOne({ vendor: req.user.id || req.user._id });
+    if (!sub || !planActif(sub) || sub.planDetails.isTrial || !["business", "exportateur"].includes(sub.plan)) {
+      return res.status(409).json({ message: "Aucune formule payée en cours à renouveler.", code: "AUCUNE_FORMULE" });
+    }
+    sub.renouvellementAuto = req.body.actif;
+    await sub.save();
+    const fin = sub.planDetails.endDate.toLocaleDateString("fr-FR");
+    res.json({
+      renouvellementAuto: sub.renouvellementAuto,
+      message: sub.renouvellementAuto
+        ? `Renouvellement automatique activé : votre formule ${LIBELLE_PLAN[sub.plan] || sub.plan} repartira le ${fin}, sur votre facture mensuelle.`
+        : `Renouvellement automatique arrêté : votre formule ${LIBELLE_PLAN[sub.plan] || sub.plan} s'arrêtera le ${fin}. Vous pouvez le réactiver jusqu'à cette date.`,
+    });
+  } catch (err) {
+    logger.error("changerRenouvellement:", err);
+    res.status(500).json({ message: "Erreur lors du changement du renouvellement." });
   }
 };
 

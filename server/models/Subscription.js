@@ -52,6 +52,13 @@ const subscriptionSchema = new mongoose.Schema({
   // un renouvellement (nouvelle date) rouvre les rappels de la nouvelle période.
   rappelsEnvoyes: { type: [String], default: [] },
 
+  // Reconduction automatique (01/01/2027) : à sa date de fin, la formule payée
+  // repart pour la même durée, facturée sur la facture mensuelle. Vrai à
+  // chaque commande passée depuis cette décision ; faux pour les commandes
+  // antérieures (conditions de l'époque) tant que le partenaire ne l'active
+  // pas. Le partenaire l'arrête ou la réactive dans Mon compte › Ma formule.
+  renouvellementAuto: { type: Boolean, default: false },
+
   // ── Parrainage ───────────────────────────────────────────────────────────
   // Mois gagnés en amenant d'autres partenaires, en attente d'application.
   // Stockés plutôt qu'appliqués immédiatement : un parrain sans abonnement

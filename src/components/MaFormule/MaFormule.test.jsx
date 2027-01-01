@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { screen, waitFor, fireEvent } from "@testing-library/react";
 import { renderPage, simulerApi } from "../../test/renderPage";
 import { _reinitialiserCacheOffre } from "../../hooks/useOffrePartenaire";
 import MaFormule from "./MaFormule";
@@ -97,5 +97,35 @@ describe("Carte « Ma formule » — échéance proche", () => {
     carte("offre", dans(60));
     await screen.findByRole("link", { name: /outils Pro|Outils Pro/i }, ATTENTE);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+// Reconduction automatique (exploitant, 01/01/2027).
+describe("Carte « Ma formule » — reconduction automatique", () => {
+  beforeEach(() => _reinitialiserCacheOffre());
+  const dans = (j) => new Date(Date.now() + j * 864e5).toISOString();
+  function carte(props) {
+    simulerApi({ routes: { "/api/partner-onboarding/availability": { available: false } } });
+    renderPage(<MaFormule statut="abonne" plan="business" {...props} />, { route: "/profile", path: "/profile" });
+  }
+
+  it("active, à 5 jours : « se renouvelle », ni avertissement de fin ni « Renouveler »", async () => {
+    const changer = vi.fn();
+    carte({ finLe: dans(4.5), renouvellementAuto: true, onRenouvellement: changer });
+    const b = await screen.findByRole("button", { name: "Arrêter le renouvellement" }, ATTENTE);
+    expect(document.querySelector("[data-renouvellement]").textContent).toMatch(/Renouvellement automatique le/);
+    expect(document.querySelector("[data-echeance]")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Renouveler ma formule/ })).toBeNull();
+    fireEvent.click(b);
+    expect(changer).toHaveBeenCalledWith(false);
+  });
+
+  it("arrêtée, à 5 jours : avertissement de fin, « Renouveler » et « Réactiver »", async () => {
+    const changer = vi.fn();
+    carte({ finLe: dans(4.5), renouvellementAuto: false, onRenouvellement: changer });
+    fireEvent.click(await screen.findByRole("button", { name: "Réactiver le renouvellement" }, ATTENTE));
+    expect(changer).toHaveBeenCalledWith(true);
+    expect(document.querySelector("[data-renouvellement]").textContent).toMatch(/s'arrêtera le/);
+    expect(screen.getByRole("link", { name: /Renouveler ma formule/ })).toBeInTheDocument();
   });
 });

@@ -24,6 +24,9 @@
 .note { margin: 2px 0 0; font-size: .78rem; color: #94a3b8; }
 .rentable { margin: 4px 0 0; font-size: .84rem; font-weight: 700; color: #fdba74; }
 
+.renouvellement { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 8px 0 2px; font-size: .86rem; color: #e2e8f0; }
+.boutonRen { min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(253, 186, 116, .6); background: transparent; color: #fdba74; font-weight: 700; cursor: pointer; }
+.boutonRen:hover { color: #fff; border-color: #fff; }
 .echeance { margin: 10px 0 2px; padding: 8px 12px; border-radius: 8px; background: rgba(253, 186, 116, .14); border: 1px solid rgba(253, 186, 116, .45); color: #fff; font-size: .86rem; font-weight: 600; }
 .lienFort { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .actions { display: flex; flex-wrap: wrap; gap: 0 22px; }

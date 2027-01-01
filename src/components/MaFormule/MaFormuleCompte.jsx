@@ -17,6 +17,7 @@ export default function MaFormuleCompte() {
   const [donnees, setDonnees] = useState(null);
   const [echec, setEchec] = useState(false);
   const [essai, setEssai] = useState(0);
+  const [retourRen, setRetourRen] = useState(null);
 
   // Dans l'application, la carte restait sur « Chargement… » (signalé le
   // 31/12/2026) : sans réponse du réseau, ni succès ni échec n'arrivait.
@@ -54,6 +55,22 @@ export default function MaFormuleCompte() {
   const abonne = !!(sub?.plan && sub.plan !== "free" && sub?.planDetails?.isActive
     && (!sub.planDetails.endDate || new Date(sub.planDetails.endDate) > new Date()));
   const fondateur = outils.statut === "fondateur";
+  // Reconduction automatique (01/01/2027) : formule payée seulement, jamais un essai.
+  const reconductible = abonne && !sub.planDetails?.isTrial && ["business", "exportateur"].includes(sub.plan);
+  const changerRenouvellement = async (actif) => {
+    setRetourRen(null);
+    try {
+      const r = await authFetch("/api/subscriptions/renouvellement", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ actif }),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { setRetourRen({ texte: d?.message || t("mfo.echec"), erreur: true }); return; }
+      setDonnees((x) => ({ ...x, subscription: { ...x.subscription, renouvellementAuto: d.renouvellementAuto } }));
+      setRetourRen({ texte: d.message, erreur: false });
+    } catch {
+      setRetourRen({ texte: t("mfo.echec"), erreur: true });
+    }
+  };
   return (
     <MaFormule
       statut={abonne ? "abonne" : fondateur ? "offre" : "gratuit"}
@@ -63,6 +80,9 @@ export default function MaFormuleCompte() {
       commissions={donnees.commissions || null}
       prixPro={donnees.pricing?.plans?.business || null}
       activites={[user?.partnerActivity || user?.activity, ...(user?.partnerActivities || [])].filter(Boolean)}
+      renouvellementAuto={reconductible ? !!sub.renouvellementAuto : null}
+      onRenouvellement={reconductible ? changerRenouvellement : null}
+      retourRenouvellement={retourRen}
     />
   );
 }

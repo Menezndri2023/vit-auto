@@ -130,6 +130,7 @@ export default function Plans() {
   // formule payée au-delà de l'offre).
   const [finOffreFondateur, setFinOffreFondateur] = useState(null);
   const [relaisCommande, setRelaisCommande] = useState(null);
+  const [renouvellementAuto, setRenouvellementAuto] = useState(false);
   // Relu après une commande : la formule est active tout de suite (01/01/2027).
   const [versionFormule, setVersionFormule] = useState(0);
   useEffect(() => {
@@ -145,6 +146,7 @@ export default function Plans() {
         if (ab === "exportateur" || (ab === "business" && d.statut !== "fondateur")) {
           setFormuleActuelle(d.abonnement.plan);
           setFinAbonnement(d.abonnement.jusquau || null);
+          setRenouvellementAuto(!!d.abonnement.renouvellementAuto);
         } else if (d.statut === "fondateur") {
           setFormuleActuelle("offre");
           setFinOffreFondateur(d.fondateurJusquau || null);
@@ -289,6 +291,9 @@ export default function Plans() {
       const fin = new Date(finAbonnement);
       if (fin - new Date() <= JOURS_RENOUVELLEMENT * 86400000) {
         const date = fin.toLocaleDateString(lang === "zh" ? "zh-Hans" : lang, { day: "numeric", month: "long", year: "numeric" });
+        // Reconduction automatique active : rien à commander (un second clic
+        // ajouterait une période de plus) — elle se gère dans Ma formule.
+        if (renouvellementAuto) return { ...plan, cta: t("plans.autoRenew", { date }), ctaDisabled: true, noteRenouvellement: t("plans.autoRenewNote") };
         return { ...plan, cta: t("plans.renew"), ctaDisabled: false, noteRenouvellement: t("plans.renewNote", { date }) };
       }
     }

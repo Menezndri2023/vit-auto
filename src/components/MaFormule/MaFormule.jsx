@@ -83,8 +83,11 @@ function Taux({ grille, metiers }) {
  * @param {{actuelle:object,future?:object,aPartirDu?:string,avecPro?:object}} [p.commissions]
  * @param {string[]} [p.activites] métiers du partenaire (partnerActivity + partnerActivities)
  * @param {{montant:number,devise:string}} [p.prixPro] prix mensuel du Pro dans la devise du partenaire
+ * @param {boolean|null} [p.renouvellementAuto] reconduction automatique (formule payée ; null = sans objet)
+ * @param {(actif:boolean)=>void} [p.onRenouvellement] arrêter / réactiver la reconduction
+ * @param {{texte:string,erreur:boolean}} [p.retourRenouvellement] réponse du serveur
  */
-export default function MaFormule({ statut, plan, finLe, miseEnAvant, commissions, activites, prixPro }) {
+export default function MaFormule({ statut, plan, finLe, miseEnAvant, commissions, activites, prixPro, renouvellementAuto = null, onRenouvellement = null, retourRenouvellement = null }) {
   const { t, lang } = useI18n();
   const loc = localeDe(lang);
   const palier = statut === "abonne" ? plan : statut === "offre" ? "business" : "free";
@@ -109,6 +112,9 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
   const joursRestants = finLe ? Math.ceil((new Date(finLe).getTime() - Date.now()) / 864e5) : null;
   const echeance = joursRestants != null && joursRestants > 0
     && ((statut === "abonne" && joursRestants <= 7) || (statut === "offre" && joursRestants <= 30));
+  // Reconduction automatique (01/01/2027) : une formule qui se reconduit
+  // n'a pas d'avertissement de fin ni de bouton « Renouveler ».
+  const seReconduit = statut === "abonne" && renouvellementAuto === true;
 
   return (
     <section className={`${styles.carte} ${statut === "gratuit" ? styles.gratuit : styles.pro}`} aria-labelledby="ma-formule-titre" data-ma-formule={statut}>
@@ -156,14 +162,26 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
         </div>
       )}
 
-      {echeance && (
+      {statut === "abonne" && renouvellementAuto !== null && finLe && (
+        <div className={styles.renouvellement} data-renouvellement={renouvellementAuto ? "auto" : "arrete"}>
+          <span>{t(renouvellementAuto ? "mfo.renAuto" : "mfo.renArrete", { date: dateFr(finLe, loc) })}</span>
+          {onRenouvellement && (
+            <button type="button" className={styles.boutonRen} onClick={() => onRenouvellement(!renouvellementAuto)}>
+              {t(renouvellementAuto ? "mfo.renArreter" : "mfo.renReactiver")}
+            </button>
+          )}
+          {retourRenouvellement && <p role={retourRenouvellement.erreur ? "alert" : "status"} className={styles.note}>{retourRenouvellement.texte}</p>}
+        </div>
+      )}
+
+      {echeance && !seReconduit && (
         <p className={styles.echeance} role="status" data-echeance={statut}>
           {pluriel(t, statut === "offre" ? "mfo.echeanceOffre" : "mfo.echeanceAbonne", joursRestants, { nom, date: dateFr(finLe, loc) })}
         </p>
       )}
 
       <div className={styles.actions}>
-        {echeance && (
+        {echeance && !seReconduit && (
           <Link to="/plans" className={`${styles.lien} ${styles.lienFort}`} data-renouveler>
             {statut === "offre" ? t("mfo.prendreRelais") : t("mfo.renouveler")}
           </Link>
