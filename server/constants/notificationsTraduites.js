@@ -583,6 +583,7 @@ export const NOTIFICATIONS_TRADUITES = [
   ["Mise en avant active", "Featured placement active", "الإبراز مفعّل", "Destacado activo", "推广已生效"],
   // subscriptionController
   ["Votre mise en avant « {0} » est active jusqu'au {1}.", "Your featured placement “{0}” is active until {1}.", "إبرازك «{0}» مفعّل حتى {1}.", "Su destacado «{0}» está activo hasta el {1}.", "您的推广“{0}”有效期至 {1}。"],
+  ["Votre pack est actif : {0} mises en avant « À la une » de 7 jours à utiliser quand vous voulez.", "Your pack is active: {0} 7-day “Featured” placements to use whenever you like.", "باقتك مفعّلة: {0} إبرازات «في الواجهة» لمدة 7 أيام تستخدمها متى شئت.", "Su paquete está activo: {0} destacados «Portada» de 7 días para usar cuando quiera.", "您的套餐已生效：{0} 次为期 7 天的“置顶”推广，可随时使用。"],
   // supportController
   ["Réponse du support VIT AUTO", "Reply from VIT AUTO support", "رد من دعم VIT AUTO", "Respuesta del soporte de VIT AUTO", "VIT AUTO 客服回复"],
   // supportController

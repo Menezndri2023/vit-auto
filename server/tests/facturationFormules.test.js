@@ -57,7 +57,7 @@ describe("Commande : formule active, montant sur la facture du mois", () => {
     });
     const abo = await commander(partner, { dureeMois: 6 });
     expect(abo.statusCode).toBe(201);
-    const bst = await appeler(purchaseBoost, { user: partner, body: { vehicleId: String(vehicle._id), tier: "30d" } });
+    const bst = await appeler(purchaseBoost, { user: partner, body: { vehicleId: String(vehicle._id), tier: "une_30" } });
     expect(bst.statusCode).toBe(201);
 
     const r = await genererFacturesMensuelles(maintenant.getMonth() + 1, maintenant.getFullYear());
@@ -165,7 +165,7 @@ describe("Administration : annuler une commande pas encore facturée", () => {
     const admin = await createUser({ role: "admin" });
     const partner = await createUser({ role: "partenaire", country: "MA" });
     const vehicle = await createVehicleDoc({ owner: partner._id });
-    const bst = await appeler(purchaseBoost, { user: partner, body: { vehicleId: String(vehicle._id), tier: "30d" } });
+    const bst = await appeler(purchaseBoost, { user: partner, body: { vehicleId: String(vehicle._id), tier: "une_30" } });
     const ligne = await CommissionLedger.findOne({ reference: bst.body.commande.reference }).lean();
     await appeler(adminAnnulerCommande, { user: admin, params: { ledgerId: String(ligne._id) }, body: { motif: "Annonce retirée" } });
     expect((await Vehicle.findById(vehicle._id).lean()).sponsoredUntil ?? null).toBeNull();

@@ -1,6 +1,6 @@
 import logger from "../utils/logger.js";
 import Subscription from "../models/Subscription.js";
-import { includedBoosts, INCLUDED_BOOST_TIER, INCLUDED_BOOST_MARK, DUREES_ABONNEMENT, moisFactures } from "../constants/subscriptionPlans.js";
+import { includedBoosts, INCLUDED_BOOST_MARK, DUREES_ABONNEMENT, moisFactures } from "../constants/subscriptionPlans.js";
 import {
   inscrireAuRegistre, commandesAFacturer, suspendueImpaye,
   libelleAbonnement, libelleMiseEnAvant, moisDeFacturation, echeanceDeFacturation,
@@ -32,6 +32,11 @@ const METHODES_ENCAISSANTES = ["card", "stripe", "paypal", "orange_money", "wave
 const encaisse = (methode) => METHODES_ENCAISSANTES.includes(String(methode || "").toLowerCase());
 import User from "../models/User.js";
 import Vehicle from "../models/Vehicle.js";
+import {
+  PALIERS_COMMANDABLES, DUREE_BOOST_MS, PACK_UNE, CREDITS_PACK_UNE,
+  CIBLES_BOOST, CIBLES_ACCUEIL, PALIER_INCLUS, LIBELLES_PALIER, niveauDuPalier, includedAccueil,
+} from "../constants/miseEnAvant.js";
+import { annonceDuPartenaire, appliquerSurAnnonce, retirerDeAnnonce, estSponsorise } from "../services/miseEnAvant.js";
 import { getSubscriptionOffer, getBoostOffer, applyDiscountCode, redeemDiscountCodeByCode, commissionsDuPartenaire } from "../services/pricingEngine.js";
 import { formaterMontant } from "../utils/montantLocal.js";
 import { isMalformedObjectId } from "../utils/objectId.js";
@@ -57,23 +62,10 @@ async function paysDuPartenaire(user) {
   if (pays === undefined && id) pays = (await User.findById(id).select("country").lean().catch(() => null))?.country;
   return String(pays || "MA").toUpperCase();
 }
-const BOOST_TIERS = ["24h", "7d", "30d", "international"];
-
-// Poids du palier dans le tri du catalogue : à validité égale, un boost
-// international passe devant un boost 24h. Défini au niveau du module — il
-// vivait dans adminApproveBoost, et l'activation immédiate d'un boost inclus
-// en a besoin aussi.
-const BOOST_WEIGHT = { "24h": 1, "7d": 2, "30d": 3, international: 4 };
-
-// Durée de chaque palier de boost — voir PricingConfig.boosts (montants) et
-// cahier des charges "Options de boost configurables" (durées, elles, ne sont
-// pas éditables admin : ce sont des paliers de temps fixes par construction).
-const BOOST_DURATION_MS = {
-  "24h":          24 * 60 * 60 * 1000,
-  "7d":           7  * 24 * 60 * 60 * 1000,
-  "30d":          30 * 24 * 60 * 60 * 1000,
-  international:  30 * 24 * 60 * 60 * 1000,
-};
+// Paliers, poids et durées des mises en avant : constants/miseEnAvant.js
+// (lot F3a, 01/01/2027). BOOST_TIERS = paliers commandables aujourd'hui.
+const BOOST_TIERS = PALIERS_COMMANDABLES;
+const BOOST_DURATION_MS = DUREE_BOOST_MS;
 
 // Récupère ou crée l'abonnement du vendeur connecté
 export const getMySubscription = async (req, res) => {
@@ -94,7 +86,10 @@ export const getMySubscription = async (req, res) => {
     // reste avant de cliquer, et l'avantage qu'il paie reste invisible.
     res.json({
       subscription: sub,
-      includedBoosts: { ...(await quotaBoosts(sub)), tier: INCLUDED_BOOST_TIER },
+      includedBoosts: { ...(await quotaBoosts(sub)), tier: PALIER_INCLUS.une },
+      // Lot F3a : « Accueil » inclus (Premium) et crédits du pack restants.
+      includedAccueil: { ...(await quotaBoosts(sub, "accueil")), tier: PALIER_INCLUS.accueil },
+      creditsUne: sub.creditsUne || 0,
       pricing: { plans: pricing, boosts: boostPricing },
       // Carte « Ma formule » : taux réellement appliqués à ce partenaire.
       // Une erreur ici ne prive pas le partenaire du reste de la réponse.
@@ -287,91 +282,141 @@ export const activatePlan = async (req, res) => {
 
 // Fondateur en cours = Espace Pro offert : ses mises en avant incluses aussi
 // (planEffectif, Offre Partenaire Fondateur du 2026-12-11).
-async function quotaBoosts(sub) {
+// Lot F3a : deux quotas — « une » (Pro et Fondateur 4, Premium 10 ; les
+// anciens boosts offerts y comptent) et « accueil » (Premium 2).
+async function quotaBoosts(sub, niveau = "une") {
   const plan = sub?.vendor ? await planEffectif(sub.vendor) : (planActif(sub) ? sub.plan : "free");
-  const total = includedBoosts(plan);
+  const total = niveau === "accueil" ? includedAccueil(plan) : includedBoosts(plan);
   if (!total) return { total: 0, utilises: 0, restants: 0 };
   const debutMois = new Date();
   debutMois.setDate(1);
   debutMois.setHours(0, 0, 0, 0);
   const utilises = (sub.boosts || []).filter(
     (b) => b.promoCode === INCLUDED_BOOST_MARK && b.startDate && new Date(b.startDate) >= debutMois
+      && (niveauDuPalier(b.tier) === "accueil") === (niveau === "accueil")
   ).length;
   return { total, utilises, restants: Math.max(0, total - utilises) };
 }
 
-// Achète un boost pour une annonce — même logique : enregistré "pending", pas d'activation
-// immédiate tant qu'aucune vérification réelle de paiement n'est branchée.
+// Commande d'une mise en avant (lot F3a, 01/01/2027) — pour une annonce de
+// n'importe quel métier : { cible, annonceId, tier } (« vehicleId » reste
+// accepté pour un véhicule). Niveaux « À la une » (tête de sa catégorie) et
+// « Accueil » (véhicules et loisirs seulement : seuls métiers qui ont un
+// emplacement sur l'accueil), 7/15/30 jours ; pack de 5 « À la une » 7 jours
+// (crédits sans date limite). Ordre de prise en charge d'une « À la une »
+// 7 jours : incluse dans la formule, puis crédit du pack, sinon facturée.
+// Toujours active tout de suite ; montant facturé sur la facture mensuelle.
+const MARQUE_PACK = "pack_une";
+
 export const purchaseBoost = async (req, res) => {
   try {
-    const { vehicleId, tier, promoCode, paymentMethod } = req.body;
+    const { tier, promoCode, paymentMethod } = req.body;
+    const cible = req.body.cible || "vehicule";
+    const annonceId = req.body.annonceId || req.body.vehicleId;
     if (!PAYMENTS_ENABLED && encaisse(paymentMethod)) {
       return res.status(503).json({ message: PAYMENTS_DISABLED_MESSAGE, code: "PAYMENTS_DISABLED" });
     }
-    if (!vehicleId) return res.status(400).json({ message: "vehicleId requis." });
-    // Sans ce contrôle, un vehicleId malformé lève un CastError → 500.
-    if (isMalformedObjectId(vehicleId)) return res.status(400).json({ message: "vehicleId invalide." });
     if (!BOOST_TIERS.includes(tier)) {
-      return res.status(400).json({ message: `Palier de boost invalide. Attendu : ${BOOST_TIERS.join(", ")}.` });
+      return res.status(400).json({ message: `Palier de mise en avant invalide. Attendu : ${BOOST_TIERS.join(", ")}.` });
+    }
+    const pack = tier === PACK_UNE;
+    const niveau = niveauDuPalier(tier);
+
+    if (!pack) {
+      if (!CIBLES_BOOST.includes(cible)) return res.status(400).json({ message: "Type d'annonce invalide." });
+      if (!annonceId) return res.status(400).json({ message: "Annonce à mettre en avant requise." });
+      // Sans ce contrôle, un identifiant malformé lève un CastError → 500.
+      if (isMalformedObjectId(annonceId)) return res.status(400).json({ message: "Annonce invalide." });
+      if (niveau === "accueil" && !CIBLES_ACCUEIL.includes(cible)) {
+        return res.status(400).json({
+          message: "La mise en avant « Accueil » concerne les véhicules et les loisirs. Pour cette annonce, choisissez « À la une ».",
+          code: "ACCUEIL_INDISPONIBLE",
+        });
+      }
     }
 
-    // Le véhicule doit appartenir au vendeur qui demande le boost.
-    const vehicle = await Vehicle.findOne({ _id: vehicleId, owner: req.user.id });
-    if (!vehicle) return res.status(404).json({ message: "Véhicule introuvable ou ne vous appartenant pas." });
+    // L'annonce doit appartenir au partenaire qui la met en avant.
+    const annonce = pack ? null : await annonceDuPartenaire(cible, annonceId, req.user.id);
+    if (!pack && !annonce) return res.status(404).json({ message: "Annonce introuvable ou ne vous appartenant pas." });
 
-    // Prix officiel en DH converti dans la devise du pays du partenaire (2026-12-03).
+    let sub = await Subscription.findOne({ vendor: req.user.id });
+    if (!sub) sub = new Subscription({ vendor: req.user.id });
+    const quota = await quotaBoosts(sub);
+    const quotaAccueil = await quotaBoosts(sub, "accueil");
+
+    // Double clic : même commande facturée il y a moins de 10 minutes → elle
+    // est renvoyée (vérifié AVANT « déjà mise en avant », que la première
+    // commande vient justement de rendre vrai).
+    const recente = (sub.boosts || []).find((b) => String(b.annonce || b.vehicle || "") === String(pack ? "" : annonceId)
+      && b.tier === tier && b.demandeeLe && Date.now() - new Date(b.demandeeLe).getTime() < DELAI_DOUBLON_MS);
+    if (recente) {
+      return res.status(200).json({
+        message: `Commande déjà enregistrée (référence ${recente.reference}).`,
+        commande: { reference: recente.reference, montant: recente.montant, devise: recente.devise, type: "boost", id: String(sub._id), entree: String(recente._id), facturation: recente.facturation },
+        includedBoosts: quota,
+        includedAccueil: quotaAccueil,
+        creditsUne: sub.creditsUne || 0,
+        subscription: sub,
+        dejaEnregistree: true,
+      });
+    }
+    // Une seule mise en avant à la fois par annonce : une deuxième ne ferait
+    // que payer deux fois la même place.
+    if (annonce && estSponsorise(annonce)) {
+      return res.status(409).json({
+        message: `Cette annonce est déjà mise en avant jusqu'au ${new Date(annonce.sponsoredUntil).toLocaleDateString("fr-FR")}.`,
+        code: "DEJA_MISE_EN_AVANT",
+        jusquAu: annonce.sponsoredUntil,
+      });
+    }
+
+    const lienAnnonce = pack ? {} : { cible, annonce: annonceId, ...(cible === "vehicule" ? { vehicle: annonceId } : {}) };
+
+    // ── Incluse dans la formule, ou crédit du pack ──────────────────────────
+    // Rien n'est facturé : effet immédiat, c'est l'intérêt de la formule.
+    const incluse = !pack && tier === PALIER_INCLUS[niveau]
+      && (niveau === "accueil" ? quotaAccueil.restants > 0 : quota.restants > 0);
+    const parCredit = !pack && !incluse && tier === PALIER_INCLUS.une && (sub.creditsUne || 0) > 0;
+    if (incluse || parCredit) {
+      const offreDevise = (await getBoostOffer(tier, await paysDuPartenaire(req.user)))?.devise || null;
+      const debut = new Date();
+      const fin = new Date(debut.getTime() + BOOST_DURATION_MS[tier]);
+      if (parCredit) {
+        // Décompte atomique : deux clics simultanés ne consomment jamais le même crédit.
+        const pris = await Subscription.updateOne({ _id: sub._id, creditsUne: { $gt: 0 } }, { $inc: { creditsUne: -1 } });
+        if (!pris.modifiedCount) return res.status(409).json({ message: "Plus aucun crédit de pack disponible." });
+        sub = await Subscription.findById(sub._id);
+      }
+      sub.boosts.push({
+        ...lienAnnonce, tier, isActive: true, montant: 0, devise: offreDevise,
+        startDate: debut, endDate: fin, paidAt: debut,
+        // Marque : c'est ce qui permet de décompter le quota du mois (ou le
+        // pack) sans jamais confondre avec une mise en avant facturée.
+        promoCode: incluse ? INCLUDED_BOOST_MARK : MARQUE_PACK,
+      });
+      await sub.save();
+      await appliquerSurAnnonce(sub.boosts[sub.boosts.length - 1]);
+      const q = niveau === "accueil" ? quotaAccueil : quota;
+      return res.status(201).json({
+        message: incluse
+          ? `Mise en avant active jusqu'au ${fin.toLocaleDateString("fr-FR")} — incluse dans votre formule. Il vous en reste ${q.restants - 1} ce mois-ci.`
+          : `Mise en avant active jusqu'au ${fin.toLocaleDateString("fr-FR")} — prise sur votre pack. Crédits restants : ${sub.creditsUne}.`,
+        includedBoosts: niveau === "accueil" ? quota : (incluse ? { ...quota, restants: quota.restants - 1 } : quota),
+        includedAccueil: niveau === "accueil" ? { ...quotaAccueil, restants: quotaAccueil.restants - 1 } : quotaAccueil,
+        creditsUne: sub.creditsUne || 0,
+        subscription: sub,
+      });
+    }
+
+    // Prix fixe du pays du partenaire, dans sa devise (zéro conversion).
     const offre = await getBoostOffer(tier, await paysDuPartenaire(req.user));
     if (!offre) return res.status(503).json({ message: "Tarification indisponible pour le moment." });
     const devise = offre.devise;
-
     let montant, campaign;
     try {
       ({ montant, campaign } = await applyDiscountCode(promoCode, "boosts", offre.montant, devise));
     } catch (err) {
       return res.status(400).json({ message: err.message });
-    }
-
-    let sub = await Subscription.findOne({ vendor: req.user.id });
-    if (!sub) sub = new Subscription({ vendor: req.user.id });
-
-    // ── Mise en avant INCLUSE dans l'abonnement ─────────────────────────────
-    // Rien n'est facturé, donc rien n'attend une confirmation de paiement :
-    // elle prend effet immédiatement. C'est tout l'intérêt de l'abonnement pour
-    // le partenaire — il voit ses annonces remonter le jour même, sans geste
-    // supplémentaire ni démarche auprès du support.
-    const quota = await quotaBoosts(sub);
-    const incluse = quota.restants > 0 && tier === INCLUDED_BOOST_TIER;
-
-    if (incluse) {
-      const debut = new Date();
-      const fin   = new Date(debut.getTime() + (BOOST_DURATION_MS[tier] ?? BOOST_DURATION_MS["30d"]));
-      sub.boosts.push({
-        vehicle: vehicleId,
-        tier,
-        isActive: true,
-        montant: 0,
-        devise,
-        startDate: debut,
-        endDate: fin,
-        paidAt: debut,
-        // Marque le boost comme offert : c'est ce qui permet de décompter le
-        // quota du mois sans jamais confondre avec un boost acheté.
-        promoCode: INCLUDED_BOOST_MARK,
-      });
-      await sub.save();
-
-      // La mise en avant ne prend effet sur le catalogue que par ces deux
-      // champs (voir vehicleController.getVehicles) — les écrire est ce qui
-      // distingue un boost réel d'une simple ligne dans l'abonnement.
-      await Vehicle.findByIdAndUpdate(vehicleId, {
-        $set: { sponsoredUntil: fin, boostLevel: BOOST_WEIGHT[tier] ?? 1 },
-      });
-
-      return res.status(201).json({
-        message: `Mise en avant activée immédiatement — incluse dans votre plan. Il vous en reste ${quota.restants - 1} ce mois-ci.`,
-        includedBoosts: { ...quota, restants: quota.restants - 1 },
-        subscription: sub,
-      });
     }
 
     if (suspendueImpaye(sub)) {
@@ -381,26 +426,10 @@ export const purchaseBoost = async (req, res) => {
       });
     }
 
-    // Double clic : même mise en avant demandée il y a moins de 10 minutes →
-    // la commande existante est renvoyée.
-    const recente = (sub.boosts || []).find((b) => String(b.vehicle) === String(vehicleId)
-      && b.tier === tier && b.montant === montant && b.devise === devise
-      && b.demandeeLe && Date.now() - new Date(b.demandeeLe).getTime() < DELAI_DOUBLON_MS);
-    if (recente) {
-      return res.status(200).json({
-        message: `Commande déjà enregistrée (référence ${recente.reference}).`,
-        commande: { reference: recente.reference, montant, devise, type: "boost", id: String(sub._id), entree: String(recente._id), facturation: recente.facturation },
-        includedBoosts: quota,
-        subscription: sub,
-        dejaEnregistree: true,
-      });
-    }
-
-    // Mise en avant payante (01/01/2027) : active tout de suite, facturée sur
-    // la facture mensuelle — même décision que les formules.
+    // Mise en avant payante : active tout de suite, facturée sur la facture mensuelle.
     const maintenant = new Date();
     sub.boosts.push({
-      vehicle: vehicleId,
+      ...(pack ? { cible: null } : lienAnnonce),
       tier,
       isActive: false,
       montant,
@@ -425,17 +454,20 @@ export const purchaseBoost = async (req, res) => {
     await notifyAdmins(
       "system",
       "Mise en avant commandée",
-      `${req.user.firstName || "Un partenaire"} a commandé une ${libelle.toLowerCase()} (${formaterMontant(montant, devise)}), active tout de suite. Montant inscrit sur sa facture de ${mois}.`,
+      `${req.user.firstName || "Un partenaire"} a commandé : ${libelle.toLowerCase()} (${formaterMontant(montant, devise)}), active tout de suite. Montant inscrit sur sa facture de ${mois}.`,
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
     const boostActif = r.subscription.boosts.id(commande._id);
+    const facture = montant > 0 ? ` Le montant (${formaterMontant(montant, devise)}) figurera sur votre facture de ${mois}.` : "";
     res.status(201).json({
-      message: montant > 0
-        ? `Mise en avant active jusqu'au ${boostActif.endDate.toLocaleDateString("fr-FR")}. Le montant (${formaterMontant(montant, devise)}) figurera sur votre facture de ${mois}.`
-        : `Mise en avant active jusqu'au ${boostActif.endDate.toLocaleDateString("fr-FR")}.`,
+      message: pack
+        ? `Pack ajouté : ${CREDITS_PACK_UNE} mises en avant « À la une » de 7 jours à utiliser quand vous voulez.${facture}`
+        : `Mise en avant active jusqu'au ${boostActif.endDate.toLocaleDateString("fr-FR")}.${facture}`,
       commande: { reference: commande.reference, montant, devise, type: "boost", id: String(sub._id), entree: String(commande._id), facturation: "facture_mensuelle", moisFacture: mois },
       includedBoosts: quota,
+      includedAccueil: quotaAccueil,
+      creditsUne: r.subscription.creditsUne || 0,
       subscription: r.subscription,
     });
   } catch (err) {
@@ -755,34 +787,34 @@ export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "complet
 // activée sans date de paiement (rien n'est encore payé).
 export async function activerBoostPaye(subDoc, boostDoc, { facture = false } = {}) {
   const startDate = new Date();
-  const durationMs = BOOST_DURATION_MS[boostDoc.tier] ?? BOOST_DURATION_MS["30d"];
-  const endDate = new Date(startDate.getTime() + durationMs);
+  const pack = boostDoc.tier === PACK_UNE;
+  // Pack : pas de durée — il ajoute des crédits, utilisables sans date limite.
+  const endDate = pack ? startDate : new Date(startDate.getTime() + (BOOST_DURATION_MS[boostDoc.tier] ?? BOOST_DURATION_MS["30d"]));
   const bascule = await Subscription.updateOne(
     { _id: subDoc._id, boosts: { $elemMatch: { _id: boostDoc._id, isActive: { $ne: true }, paidAt: null } } },
-    { $set: { "boosts.$.isActive": true, "boosts.$.startDate": startDate, "boosts.$.endDate": endDate, "boosts.$.paidAt": facture ? null : startDate } }
+    {
+      $set: {
+        "boosts.$.isActive": true, "boosts.$.startDate": startDate, "boosts.$.endDate": endDate, "boosts.$.paidAt": facture ? null : startDate,
+        ...(pack ? { "boosts.$.creditsAjoutes": CREDITS_PACK_UNE } : {}),
+      },
+      ...(pack ? { $inc: { creditsUne: CREDITS_PACK_UNE } } : {}),
+    }
   );
   if (!bascule.modifiedCount) return { ok: false, message: "Ce boost est déjà actif." };
   const sub = await Subscription.findById(subDoc._id);
   const boost = sub.boosts.id(boostDoc._id);
 
-  // C'est ICI que la mise en avant prend réellement effet sur l'annonce.
-  // Auparavant, seul le sous-document `sub.boosts` était écrit : le
-  // partenaire payait, l'admin confirmait, et le catalogue ne changeait
-  // strictement pas (Vehicle.boostLevel / sponsoredUntil n'étaient lus nulle
-  // part, le tri se faisant uniquement par date de création).
-  // `boostLevel` porte le poids du palier : à date de validité égale, un
-  // boost international passe devant un boost 24h.
-  if (boost.vehicle) {
-    await Vehicle.findByIdAndUpdate(boost.vehicle, {
-      $set: { sponsoredUntil: boost.endDate, boostLevel: BOOST_WEIGHT[boost.tier] ?? 1 },
-    });
-  }
+  // C'est ICI que la mise en avant prend réellement effet sur l'annonce
+  // (véhicule, chauffeur, activité, pièce ou annonce import-export).
+  if (!pack) await appliquerSurAnnonce(boost);
   // Paiement réellement confirmé — c'est le seul moment où un code promo
   // éventuel est décompté (voir redeemDiscountCode/pricingEngine.js).
   if (boost.promoCode) await redeemDiscountCodeByCode(boost.promoCode);
   await Notification.create({
     user: sub.vendor, type: "system", titre: "Mise en avant active",
-    message: `Votre mise en avant « ${boost.tier} » est active jusqu'au ${boost.endDate.toLocaleDateString("fr-FR")}.`,
+    message: pack
+      ? `Votre pack est actif : ${CREDITS_PACK_UNE} mises en avant « À la une » de 7 jours à utiliser quand vous voulez.`
+      : `Votre mise en avant « ${LIBELLES_PALIER[boost.tier] || boost.tier} » est active jusqu'au ${boost.endDate.toLocaleDateString("fr-FR")}.`,
     lien: "/vendor/dashboard",
   }).catch((err) => logger.error("notification boost actif (non bloquant) :", err.message));
   return { ok: true, subscription: sub };
@@ -986,8 +1018,12 @@ export const adminAnnulerCommande = async (req, res) => {
       if (!boost) return res.status(404).json({ message: "Commande de mise en avant introuvable." });
       boost.isActive = false;
       boost.endDate = maintenant;
-      if (boost.vehicle) {
-        await Vehicle.updateOne({ _id: boost.vehicle, sponsoredUntil: { $gt: maintenant } }, { $set: { sponsoredUntil: null, boostLevel: 0 } });
+      if (boost.tier === PACK_UNE) {
+        // Pack annulé : ses crédits non utilisés sont retirés (ceux déjà
+        // utilisés restent acquis, comme une période de formule).
+        sub.creditsUne = Math.max(0, (sub.creditsUne || 0) - (boost.creditsAjoutes || 0));
+      } else {
+        await retirerDeAnnonce(boost, maintenant);
       }
     }
     await sub.save();

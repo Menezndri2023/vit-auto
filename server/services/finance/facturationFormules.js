@@ -21,6 +21,7 @@ import { notifyAdmins } from "../../utils/notifyAdmins.js";
 import { nonBloquant } from "../../utils/nonBloquant.js";
 import { formaterMontant } from "../../utils/montantLocal.js";
 import { LIBELLE_PLAN } from "../../constants/planFeatures.js";
+import { LIBELLES_PALIER } from "../../constants/miseEnAvant.js";
 import { planActifDe } from "../planAccess.js";
 import { synchroniserRangAnnonces } from "../fondateur.js";
 
@@ -38,8 +39,9 @@ export const echeanceDeFacturation = (date = new Date()) => new Date(date.getFul
 export const libelleAbonnement = (planTier, dureeMois) =>
   `Abonnement ${LIBELLE_PLAN[planTier] || planTier} — ${dureeMois} mois`;
 
-const LIBELLES_BOOST = { "24h": "24 heures", "7d": "7 jours", "30d": "30 jours", international: "internationale" };
-export const libelleMiseEnAvant = (tier) => `Mise en avant ${LIBELLES_BOOST[tier] || tier}`;
+export const libelleMiseEnAvant = (tier) => tier === "pack_une_5"
+  ? "Mises en avant — pack de 5 « À la une » 7 jours"
+  : `Mise en avant ${LIBELLES_PALIER[tier] || tier}`;
 
 /**
  * Inscrit une commande au registre, pour la prochaine facture mensuelle.

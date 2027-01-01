@@ -27,6 +27,8 @@ import { textes, details } from "../utils/bonASavoir.js";
 import { modalitesPourReservation } from "../services/payment/modalites.js";
 import { delaiReponsePartenaire } from "../services/delaiReponse.js";
 import { lireLigneActivite, manquesActivite } from "../services/importActivites.js";
+import { rangsParProprietaire } from "../services/spotlightEngine.js";
+import { classerCatalogue, estSponsorise } from "../services/miseEnAvant.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_ACTIVITY_IMAGE_BYTES = 6 * 1024 * 1024; // cohérent avec Vehicle/Driver
@@ -378,8 +380,12 @@ export const getActivities = async (req, res) => {
         .lean(),
       (a) => a.country === String(country).toUpperCase());
 
-    cacheSet(cacheKey, activities);
-    res.json(activities);
+    // Lot F3a (01/01/2027) : loisirs mis en avant d'abord (« À la une » de la liste), puis rang de
+    // formule (Premium, Pro, Fondateur), puis l'ordre habituel (note, date).
+    const classees = classerCatalogue(activities, await rangsParProprietaire())
+      .map((a) => ({ ...a, sponsorise: estSponsorise(a) }));
+    cacheSet(cacheKey, classees);
+    res.json(classees);
   } catch (err) {
     logger.error("getActivities:", err);
     res.status(500).json({ message: "Erreur récupération activités." });

@@ -1,4 +1,7 @@
 import logger from "../utils/logger.js";
+import mongoose from "mongoose";
+import { rangsParProprietaire } from "../services/spotlightEngine.js";
+import { etapesClassement } from "../services/miseEnAvant.js";
 import { imageLegereOuRien } from "../utils/imagePayload.js";
 import { uploadBase64Images, FOLDERS } from "../config/imagekit.js";
 import { creerDossierDepuisDemande } from "../services/dossierImportService.js";
@@ -535,17 +538,27 @@ export const getListings = async (req, res) => {
     // l'interface. En production, la requête dépassait le délai maximum et la
     // route publique renvoyait 500 — catalogue Import/Export inaccessible.
     // `-photos` exclut le champ CÔTÉ BASE : plus rien ne transite.
-    const [listingsRaw, total] = await Promise.all([
-      ImportExportListing.find(filter)
-        .select("-photos")
-        .populate("partner", "firstName lastName profilePhoto business")
-        .populate("importerProfile", "companyName badgeLevel")
-        .sort({ createdAt: -1 })
-        .skip((safePage - 1) * safeLimit)
-        .limit(safeLimit)
-        .lean(),
+    // Lot F3a (01/01/2027) : annonces mises en avant d'abord (« Sélection
+    // export »), puis rang de formule du partenaire (Premium, Pro, Fondateur),
+    // puis les plus récentes — classement fait en base, AVANT la pagination.
+    // L'agrégation ne convertit pas les identifiants : `partner` l'est ici.
+    const filtreAgg = filter.partner ? { ...filter, partner: new mongoose.Types.ObjectId(String(filter.partner)) } : filter;
+    const maintenant = new Date();
+    const [listingsTries, total] = await Promise.all([
+      ImportExportListing.aggregate([
+        { $match: filtreAgg },
+        { $addFields: etapesClassement(await rangsParProprietaire(), { proprietaire: "partner", maintenant }) },
+        { $sort: { _sponsorise: -1, _rang: -1, createdAt: -1, _id: -1 } },
+        { $skip: (safePage - 1) * safeLimit },
+        { $limit: safeLimit },
+        { $project: { photos: 0, _rang: 0 } },
+      ]),
       ImportExportListing.countDocuments(filter),
     ]);
+    const listingsRaw = (await ImportExportListing.populate(listingsTries, [
+      { path: "partner", select: "firstName lastName profilePhoto business" },
+      { path: "importerProfile", select: "companyName badgeLevel" },
+    ])).map(({ _sponsorise, ...l }) => ({ ...l, sponsorise: _sponsorise > 0 }));
 
     // Le badge « 📷 N » a toujours besoin du NOMBRE de photos. `$size` le
     // calcule dans MongoDB et ne renvoie qu'un entier par annonce : le tableau

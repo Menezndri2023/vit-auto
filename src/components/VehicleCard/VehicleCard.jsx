@@ -12,6 +12,7 @@ import { Users, Cog, Fuel, Star, MapPin, Tag, Car, BadgeCheck, Building2, Heart 
 import styles from "./VehicleCard.module.css";
 import { useI18n } from "../../context/I18nContext";
 import { BadgeDemo } from "../BadgeDemo/BadgeDemo";
+import { BadgeSponsorise } from "../MiseEnAvant/MiseEnAvantModal";
 
 // Valeurs enregistrées en français dans les annonces → clés de traduction.
 import { CLE_BOITE, CLE_CARBURANT } from "../../utils/libellesVehicule";
@@ -128,6 +129,8 @@ const VehicleCard = React.memo(({ car, compact, enLigneMobile = false }) => {
               {t(car.available ? "card.available" : "card.booked")}
             </span>
           )}
+          {/* Mise en avant (lot F3a) : la publicité est signalée au client. */}
+          {car.sponsorise && <BadgeSponsorise />}
           {/* Badge COURT : le libellé du partenaire (« Tarif semaine : 900 €
               les 7 jours »), en capitales espacées, recouvrait la photo
               entière (2026-09-16). Il descend sous le prix, dans le bloc info. */}

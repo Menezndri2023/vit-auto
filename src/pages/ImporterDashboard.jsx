@@ -13,6 +13,7 @@ import AvertissementQuota from "../components/AvertissementQuota/AvertissementQu
 import { Car, Ship, BadgeDollarSign, Images } from "lucide-react";
 import { FriseEtapes } from "../components/EtapesPublication/EtapesPublication";
 import { premiereEtapeEnErreur } from "../utils/etapesPublication";
+import MiseEnAvantModal from "../components/MiseEnAvant/MiseEnAvantModal";
 
 const toBase64 = (file) =>
   new Promise((res, rej) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => res(r.result); r.onerror = rej; });
@@ -683,6 +684,8 @@ export default function ImporterDashboard() {
   const [activeTab, setActiveTab]   = useState("overview");
   const [profile, setProfile]       = useState(null);
   const [listings, setListings]     = useState([]);
+  // Mise en avant d'une annonce (lot F3a) : { id, titre } — « Sélection export ».
+  const [miseEnAvant, setMiseEnAvant] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [ieAnalytics, setIeAnalytics] = useState([]); // totaux par devise — voir getPartnerIEAnalytics
   const [loading, setLoading]       = useState(true);
@@ -1057,6 +1060,9 @@ export default function ImporterDashboard() {
                           <div className={styles.listingActions}>
                             <button className={styles.btnGhost} onClick={() => openEditListing(l._id)}><Ico e="✏️" /> {t("ied.modifier")}</button>
                             <button className={styles.btnDanger} onClick={() => deleteListing(l._id)}>{t("ied.supprimer")}</button>
+                            {l.status === "approved" && (l.sponsoredUntil && new Date(l.sponsoredUntil) > new Date()
+                              ? <span className={styles.listingMeta} data-en-avant>{t("mea.enCours", { date: fmtDate(l.sponsoredUntil, loc) })}</span>
+                              : <button className={styles.btnGhost} data-mettre-en-avant="annonce_ie" onClick={() => setMiseEnAvant({ id: l._id, titre: l.title })}><Ico e="🚀" /> {t("mea.bouton")}</button>)}
                           </div>
                         </div>
                       );
@@ -1064,6 +1070,14 @@ export default function ImporterDashboard() {
                   </div>
                 )}
               </div>
+            )}
+
+            {miseEnAvant && (
+              <MiseEnAvantModal cible="annonce_ie" annonce={miseEnAvant} onClose={() => setMiseEnAvant(null)}
+                onDone={(d) => {
+                  const b = [...(d?.subscription?.boosts || [])].reverse().find((x) => String(x.annonce) === String(miseEnAvant.id));
+                  if (b?.endDate) setListings((ls) => ls.map((x) => (String(x._id) === String(miseEnAvant.id) ? { ...x, sponsoredUntil: b.endDate } : x)));
+                }} />
             )}
 
             {/* ── PROFIL ── */}

@@ -253,6 +253,8 @@ export default function Plans() {
         { ok: true,  text: texteQuota("exportateur") },
         ...outils("exportateur"),
         { ok: true,  text: t("plans.f.boosts", { n: PLAN_INCLUDED_BOOSTS.exportateur }) },
+        // Lot F3a (01/01/2027) : 2 « Accueil » incluses en Premium (server/constants/miseEnAvant.js).
+        { ok: true,  text: t("plans.f.boostsAccueil", { n: 2 }) },
         { ok: true,  text: t("plans.f.topRankPlus") },
         { ok: true,  text: t("plans.f.statsExport") },
         { ok: true,  text: t("plans.f.monthlyReport") },

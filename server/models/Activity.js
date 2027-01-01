@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CHAMPS_MISE_EN_AVANT } from "../constants/miseEnAvant.js";
 import { cacheClear } from "../utils/catalogCache.js";
 import { ACTIVITY_TYPES, ACTIVITY_PRICE_UNITS } from "../constants/activityTypes.js";
 
@@ -200,6 +201,9 @@ const activitySchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
+
+// Mise en avant (lot F3a, 01/01/2027) — voir constants/miseEnAvant.js.
+activitySchema.add(CHAMPS_MISE_EN_AVANT);
 
 activitySchema.index({ owner: 1 });
 activitySchema.index({ status: 1 });

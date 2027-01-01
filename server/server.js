@@ -966,6 +966,27 @@ async function runStartupMigrations() {
         }
       });
 
+      // Mises en avant du 01/01/2027 (lot F3a) : « À la une » et « Accueil » en
+      // 7/15/30 jours + pack de 5, prix de départ par pays (constants/miseEnAvant.js)
+      // posés dans chaque grille existante — un prix déjà saisi n'est jamais
+      // remplacé. Pays sans prix de départ : celui du pays de même devise, sinon rien.
+      await runOnceMigration("prix-mises-en-avant-une-accueil-2027-01-01", async () => {
+        const { default: PricingConfig } = await import("./models/PricingConfig.js");
+        const { PRIX_DEPART_MISE_EN_AVANT } = await import("./constants/miseEnAvant.js");
+        const conf = await PricingConfig.findOne({ key: "global" }).lean();
+        const grilles = conf?.grillesPays || {};
+        const deviseDe = { MAD: "MA", EUR: "FR", XOF: "CI" };
+        for (const [pays, g] of Object.entries(grilles)) {
+          const prix = PRIX_DEPART_MISE_EN_AVANT[pays] || PRIX_DEPART_MISE_EN_AVANT[deviseDe[String(g?.devise || "").toUpperCase()]];
+          if (!prix) continue;
+          for (const [palier, montant] of Object.entries(prix)) {
+            await PricingConfig.updateOne(
+              { key: "global", [`grillesPays.${pays}`]: { $exists: true }, [`grillesPays.${pays}.boosts.${palier}`]: { $in: [null] } },
+              { $set: { [`grillesPays.${pays}.boosts.${palier}`]: montant } });
+          }
+        }
+      });
+
       // Annonces de démonstration (exploitant, 2026-11-29) : celles du compte de
       // vérification Apple marquées, puis une démonstration par pays actif et
       // par service sans annonce réelle.

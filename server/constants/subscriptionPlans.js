@@ -32,7 +32,7 @@ export const PLAN_INCLUDED_BOOSTS = {
   exportateur:     10,
 };
 
-export const INCLUDED_BOOST_TIER = "7d";
+export const INCLUDED_BOOST_TIER = "une_7"; // « À la une » 7 jours (lot F3a, 01/01/2027)
 
 export const includedBoosts = (plan) => PLAN_INCLUDED_BOOSTS[plan] ?? 0;
 

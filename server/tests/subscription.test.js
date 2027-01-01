@@ -35,7 +35,10 @@ describe("getMySubscription", () => {
     expect(res.body.subscription.plan).toBe("free");
     // Compte sans pays : grille du Maroc, en DH, jamais de dollars.
     expect(res.body.pricing.plans.business).toEqual({ montant: 199, devise: "MAD" });
-    expect(res.body.pricing.boosts["24h"]).toEqual({ montant: 20, devise: "MAD" });
+    // Mises en avant du 01/01/2027 (lot F3a) : « À la une » 7 jours à 49 DH.
+    expect(res.body.pricing.boosts.une_7).toEqual({ montant: 49, devise: "MAD" });
+    expect(res.body.pricing.boosts.pack_une_5).toEqual({ montant: 199, devise: "MAD" });
+    expect(res.body.pricing.boosts["24h"], "ancien palier plus proposé").toBeUndefined();
 
     const count = await Subscription.countDocuments({ vendor: vendor._id });
     expect(count).toBe(1);
@@ -88,7 +91,7 @@ describe("activatePlan / purchaseBoost — activation immédiate, facturée au m
     const otherOwner = await createUser({ role: "partenaire" });
     const vehicle = await createVehicleDoc({ owner: otherOwner._id });
 
-    const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { vehicleId: vehicle._id.toString(), tier: "7d" } });
+    const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { vehicleId: vehicle._id.toString(), tier: "une_7" } });
     await purchaseBoost(req, res);
     expect(res.statusCode).toBe(404);
   });
@@ -101,20 +104,30 @@ describe("activatePlan / purchaseBoost — activation immédiate, facturée au m
     expect(res.statusCode).toBe(400);
   });
 
+  it("refuse un ancien palier (24 h, internationale) : plus commandable depuis le 01/01/2027", async () => {
+    const vendor = await createUser({ role: "partenaire" });
+    const vehicle = await createVehicleDoc({ owner: vendor._id });
+    for (const tier of ["24h", "7d", "30d", "international"]) {
+      const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { vehicleId: vehicle._id.toString(), tier } });
+      await purchaseBoost(req, res);
+      expect(res.statusCode, tier).toBe(400);
+    }
+  });
+
   it("purchaseBoost active la mise en avant au prix du palier et l'inscrit au registre", async () => {
     const vendor = await createUser({ role: "partenaire" });
     const vehicle = await createVehicleDoc({ owner: vendor._id });
 
-    const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { vehicleId: vehicle._id.toString(), tier: "international" } });
+    const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { vehicleId: vehicle._id.toString(), tier: "accueil_30" } });
     await purchaseBoost(req, res);
     expect(res.statusCode).toBe(201);
     expect(res.body.subscription.boosts).toHaveLength(1);
     expect(res.body.subscription.boosts[0].isActive).toBe(true);
     expect(res.body.subscription.boosts[0].paidAt ?? null, "rien n'est payé").toBeNull();
     expect(new Date((await Vehicle.findById(vehicle._id).lean()).sponsoredUntil).getTime()).toBeGreaterThan(Date.now());
-    expect(await CommissionLedger.countDocuments({ partnerId: vendor._id, transactionType: "boost", commissionAmount: 200 })).toBe(1);
-    expect(res.body.subscription.boosts[0].tier).toBe("international");
-    expect(res.body.subscription.boosts[0]).toMatchObject({ montant: 200, devise: "MAD" });
+    expect(await CommissionLedger.countDocuments({ partnerId: vendor._id, transactionType: "boost", commissionAmount: 299 })).toBe(1);
+    expect(res.body.subscription.boosts[0].tier).toBe("accueil_30");
+    expect(res.body.subscription.boosts[0]).toMatchObject({ montant: 299, devise: "MAD", cible: "vehicule" });
   });
 });
 
@@ -245,7 +258,7 @@ describe("abonnements et mises en avant : grille fixe du pays du partenaire", ()
     let r = mockReqRes({ user: fr });
     await getMySubscription(r.req, r.res);
     expect(r.res.body.pricing.plans.business).toEqual({ montant: 19, devise: "EUR" });
-    expect(r.res.body.pricing.boosts.international).toEqual({ montant: 19, devise: "EUR" });
+    expect(r.res.body.pricing.boosts.accueil_30).toEqual({ montant: 29, devise: "EUR" });
 
     r = mockReqRes({ user: fr, body: { planTier: "business", paymentMethod: "support" } });
     await activatePlan(r.req, r.res);
@@ -272,7 +285,7 @@ describe("abonnements et mises en avant : grille fixe du pays du partenaire", ()
   it("une mise en avant payante est commandée au prix de la grille du pays, sans prix en dollars", async () => {
     const fr = await createUser({ role: "partenaire", country: "FR" });
     const vehicle = await createVehicleDoc({ owner: fr._id });
-    const { req, res } = mockReqRes({ user: fr, body: { vehicleId: vehicle._id.toString(), tier: "7d", paymentMethod: "support" } });
+    const { req, res } = mockReqRes({ user: fr, body: { vehicleId: vehicle._id.toString(), tier: "une_7", paymentMethod: "support" } });
     await purchaseBoost(req, res);
     expect(res.statusCode).toBe(201);
     const b = res.body.subscription.boosts[0];

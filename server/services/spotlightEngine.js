@@ -209,11 +209,10 @@ const ADAPTATEURS = {
     modele: Vehicle,
     champProprietaire: "owner",
     supporteEpinglage: true,
-    // Seules les annonces véhicule peuvent être boostées aujourd'hui : un boost
-    // s'achète pour un `vehicleId` (voir purchaseBoost). Le jour où les
-    // activités le pourront, il suffira de passer ce drapeau à `true`.
+    // Mises en avant « Accueil » (et anciens paliers) : voir l'étape 2 de
+    // composerVitrine ; « À la une » ne vaut que pour la tête des résultats.
     supporteBoost: true,
-    champs: "title type marque modele annee ville country pricePerDay priceForSale currency images vues noteMoyenne nombreAvis description updatedAt owner featured sponsoredUntil boostLevel carburant vehicleType business pricePerDayEntered priceForSaleEntered priceEntryCurrency prixDevise",
+    champs: "title type marque modele annee ville country pricePerDay priceForSale currency images vues noteMoyenne nombreAvis description updatedAt owner featured sponsoredUntil boostLevel boostNiveau carburant vehicleType business pricePerDayEntered priceForSaleEntered priceEntryCurrency prixDevise",
     filtreBase: (type) => ({
       status: "approved", available: true, demo: { $ne: true }, // jamais une démonstration en vitrine
       // Aucun filtre sur le montant : le prix est la décision du partenaire
@@ -267,7 +266,10 @@ const ADAPTATEURS = {
     modele: Activity,
     champProprietaire: "owner",
     supporteEpinglage: true,
-    champs: "title activityType ville country price priceUnit currency prixDevise durationMinutes capacity images thumbnail vues noteMoyenne nombreAvis description updatedAt owner featured",
+    // Lot F3a : une activité peut être mise en avant (« Accueil » → section
+    // loisirs de l'accueil ; jamais dans les emplacements des véhicules).
+    supporteBoost: true,
+    champs: "title activityType ville country price priceUnit currency prixDevise durationMinutes capacity images thumbnail vues noteMoyenne nombreAvis description updatedAt owner featured sponsoredUntil boostLevel boostNiveau",
     filtreBase: () => ({ status: "approved", available: true, demo: { $ne: true } }),
     profil: (d, sig) => ({
       // Une activité peut n'avoir qu'une vignette : la compter comme photo
@@ -344,7 +346,9 @@ const ADAPTATEURS = {
         // Boost en cours sur au moins une annonce du partenaire — même critère
         // que partout ailleurs : la validité se compare à l'instant présent,
         // aucune tâche n'a à éteindre un boost échu.
-        Vehicle.distinct("owner", { owner: { $in: ids }, sponsoredUntil: { $gt: maintenant } }),
+        // Lot F3a : seule une mise en avant « Accueil » (ou un ancien palier)
+        // ouvre un emplacement de l'accueil, jamais « À la une ».
+        Vehicle.distinct("owner", { owner: { $in: ids }, sponsoredUntil: { $gt: maintenant }, boostNiveau: { $ne: "une" } }),
         Subscription.distinct("vendor", {
           vendor: { $in: ids }, plan: { $ne: "free" },
           "planDetails.isActive": true, "planDetails.endDate": { $gt: maintenant },
@@ -424,7 +428,7 @@ export const EMPLACEMENTS = {
 // chaque document. Les abonnés se comptent en dizaines : une requête suffit, et
 // aucune valeur ne peut se désynchroniser — le défaut classique d'un champ
 // dénormalisé qu'un abonnement expiré laisse derrière lui.
-async function rangsParProprietaire() {
+export async function rangsParProprietaire() {
   const abonnements = await Subscription.find({
     plan: { $ne: "free" }, "planDetails.isActive": true,
     "planDetails.endDate": { $gt: new Date() },
@@ -636,7 +640,10 @@ export async function composerVitrine(nomEmplacement, { country = null, type = n
   // de la requête, aucune tâche planifiée n'a à éteindre un boost échu.
   if (adaptateur.supporteBoost) {
     const boostes = vivier
-      .filter((d) => !acc.contient(d._id) && d.sponsoredUntil && new Date(d.sponsoredUntil) > maintenant)
+      // Emplacements de l'accueil : niveau « Accueil » ou ancien palier
+      // (null) ; une mise en avant « À la une » reste en tête de sa catégorie.
+      .filter((d) => !acc.contient(d._id) && d.sponsoredUntil && new Date(d.sponsoredUntil) > maintenant
+        && d.boostNiveau !== "une")
       // Palier décroissant : un boost international passe devant un 24 h. À
       // palier égal, l'identifiant départage — sans quoi l'ordre varierait au
       // gré de Mongo entre deux appels du même jour.

@@ -55,6 +55,8 @@ export default function ComparatifFormules({ fondateur = null, secteur = null })
         [t("cmp.tarifs"), outil("promotions")],
         [t("cmp.stats"), outil("statistiques")],
         [t("cmp.boosts"), PALIERS.map((p) => (PLAN_INCLUDED_BOOSTS[p] ? t("cmp.parMois", { n: PLAN_INCLUDED_BOOSTS[p] }) : false))],
+        // Lot F3a : Premium seul (2 par mois) — server/constants/miseEnAvant.js PLAN_INCLUDED_ACCUEIL.
+        [t("cmp.boostsAccueil"), PALIERS.map((p) => (p === "exportateur" ? t("cmp.parMois", { n: 2 }) : false))],
         [t("cmp.vitrineAccueil"), PALIERS.map((p) => (PLACES_VITRINE_PAR_PLAN[p] ? String(PLACES_VITRINE_PAR_PLAN[p]) : false))],
       ],
     },

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CHAMPS_MISE_EN_AVANT } from "../constants/miseEnAvant.js";
 import { cacheClear } from "../utils/catalogCache.js";
 import { PART_CATEGORIES, PART_CONDITIONS, PART_SALE_MODES, PART_SHIPPING_MODES } from "../constants/spareParts.js";
 
@@ -155,6 +156,9 @@ const sparePartSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
+
+// Mise en avant (lot F3a, 01/01/2027) — voir constants/miseEnAvant.js.
+sparePartSchema.add(CHAMPS_MISE_EN_AVANT);
 
 sparePartSchema.index({ owner: 1 });
 sparePartSchema.index({ status: 1, available: 1, country: 1, createdAt: -1 });

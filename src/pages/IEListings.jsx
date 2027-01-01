@@ -9,6 +9,7 @@ import ieModalStyles from "./ImportExport.module.css";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { optimizedImageUrl } from "../utils/imageOptim";
 import { useI18n } from "../context/I18nContext";
+import { BadgeSponsorise } from "../components/MiseEnAvant/MiseEnAvantModal";
 
 const BADGE_CFG = {
   silver:   { label: "Silver",   icon: "🥈" },
@@ -137,6 +138,7 @@ function ListingCard({ l }) {
           )}
         </div>
       </Link>
+      {l.sponsorise && <div style={{ padding: "8px 12px 0" }}><BadgeSponsorise /></div>}
 
       <div className={styles.cardBody}>
         <Link to={`/import-export/listings/${l._id}`} className={styles.cardTitleLink}>
@@ -337,11 +339,27 @@ export default function IEListings() {
           </div>
         ) : (
           <>
-            <div className={styles.grid}>
-              {listings.map((l) => (
-                <ListingCard key={l._id} l={l} onContact={setContactModal} />
-              ))}
-            </div>
+            {/* « Sélection export » (lot F3a) : annonces mises en avant de la
+                page, regroupées en tête — tri par défaut seulement. */}
+            {sortOrder === "newest" && listings.some((l) => l.sponsorise) ? (
+              <>
+                <section aria-label={t("mea.selectionExport")} data-recommandes>
+                  <h2 style={{ fontSize: "1.05rem", margin: "0 0 .75rem" }}>{t("mea.selectionExport")}</h2>
+                  <div className={styles.grid}>
+                    {listings.filter((l) => l.sponsorise).map((l) => <ListingCard key={l._id} l={l} onContact={setContactModal} />)}
+                  </div>
+                </section>
+                <div className={styles.grid} style={{ marginTop: "1.5rem" }}>
+                  {listings.filter((l) => !l.sponsorise).map((l) => <ListingCard key={l._id} l={l} onContact={setContactModal} />)}
+                </div>
+              </>
+            ) : (
+              <div className={styles.grid}>
+                {listings.map((l) => (
+                  <ListingCard key={l._id} l={l} onContact={setContactModal} />
+                ))}
+              </div>
+            )}
 
             {total > 12 && (
               <div className={styles.pagination}>

@@ -441,7 +441,13 @@ export default function BusinessConfigSection({
 // rien n'est converti. Un pays sans grille prend celle d'un pays de même
 // devise, sinon celle du Maroc (obligatoire).
 const PALIERS_ABONNEMENT = [["business", "Pro"], ["exportateur", "Premium"], ["individuel_plus", "Pro (ex-Essentiel, plus vendu)"]];
-const PALIERS_BOOST = [["24h", "Avant 24 h"], ["7d", "Avant 7 jours"], ["30d", "Avant 30 jours"], ["international", "Internationale"]];
+// Mises en avant du 01/01/2027 (lot F3a) — les anciens paliers (24 h, 7 j,
+// 30 j, internationale) ne sont plus commandables ; leurs prix restent en base.
+const PALIERS_BOOST = [
+  ["une_7", "À la une 7 j"], ["une_15", "À la une 15 j"], ["une_30", "À la une 30 j"],
+  ["accueil_7", "Accueil 7 j"], ["accueil_15", "Accueil 15 j"], ["accueil_30", "Accueil 30 j"],
+  ["pack_une_5", "Pack 5 À la une"],
+];
 const champ = { width: "100%", boxSizing: "border-box", padding: "7px 8px", border: "1.5px solid #e2e8f0", borderRadius: 7, fontSize: ".85rem" };
 
 // Options de location et fidélité par pays (lot 3b-2, 2026-12-03 — « zéro

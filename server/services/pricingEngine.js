@@ -6,6 +6,7 @@ import User from "../models/User.js";
 import { DEFAULT_PRICING_CONFIG, GRILLES_PAYS_DEPART } from "../config/defaultPricingConfig.js";
 import { appliquerModificationsEchues } from "./grilleTarifaire.js";
 import { arrondirLocal, deviseDuPays } from "../utils/montantLocal.js";
+import { TOUS_PALIERS_BOOST } from "../constants/miseEnAvant.js";
 
 // Moteur central de tarification — remplace les constantes en dur dispersées
 // dans bookingController.js (COMMISSION_RATES), ieTransactionController.js et
@@ -386,7 +387,7 @@ export async function redeemDiscountCodeByCode(code) {
 
 // ── Validation de la section admin « grillesPays » ─────────────────────────
 const PALIERS_ABONNEMENT = ["individuel_plus", "business", "exportateur"];
-const PALIERS_BOOST = ["24h", "7d", "30d", "international"];
+const PALIERS_BOOST = TOUS_PALIERS_BOOST;
 const OPTIONS_LOCATION = ["gps", "babySeat", "insurance", "driver", "additionalDriver", "unlimitedMileage", "airportDelivery"];
 const IMPORT_ASSIST = ["Silver", "Gold", "Platinum", "standard", "premium", "expertise", "creditMin", "creditMax"];
 const PUBLICITES = ["banner", "homepage_feature", "category_promo", "seo"];

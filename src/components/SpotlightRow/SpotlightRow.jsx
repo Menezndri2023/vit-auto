@@ -1,4 +1,5 @@
 import Ico from "../Icone/Ico";
+import { BadgeSponsorise } from "../MiseEnAvant/MiseEnAvantModal";
 import { Link } from "react-router-dom";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useSpotlight } from "../../hooks/useSpotlight";
@@ -65,6 +66,7 @@ export default function SpotlightRow({ emplacement, titre, sousTitre, minimum = 
                 : <span className={styles.sansVisuel} aria-hidden="true"><Ico e="🎟️" /></span>}
             </div>
             <div className={styles.corps}>
+              {item.origine === "boost" && <BadgeSponsorise />}
               <h3 className={styles.nom}>{item.titre}</h3>
               {item.ville && <p className={styles.lieu}>{item.ville}</p>}
               {item.dureeMinutes && (

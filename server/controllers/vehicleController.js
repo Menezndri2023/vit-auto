@@ -695,6 +695,8 @@ export const getVehicles = async (req, res) => {
               owner:    { $arrayElemAt: ["$owner", 0] },
               business: { $arrayElemAt: ["$business", 0] },
           } },
+          // Badge « Sponsorisé » (lot F3a) : la publicité est signalée au client.
+          { $addFields: { sponsorise: { $gt: ["$_sponsored", 0] } } },
           { $unset: ["_sponsored", "_plan"] },
         ]),
         Vehicle.countDocuments(filter),

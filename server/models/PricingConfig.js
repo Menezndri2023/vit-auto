@@ -90,6 +90,11 @@ const grillePaysSchema = new mongoose.Schema({
     "7d":          montantGrille,
     "30d":         montantGrille,
     international: montantGrille,
+    // Mises en avant du 01/01/2027 (constants/miseEnAvant.js) — les quatre
+    // paliers ci-dessus ne sont plus commandables.
+    une_7: montantGrille, une_15: montantGrille, une_30: montantGrille,
+    accueil_7: montantGrille, accueil_15: montantGrille, accueil_30: montantGrille,
+    pack_une_5: montantGrille,
   },
   // Options de location au tarif VIT AUTO (par jour, sauf forfait), dans la
   // devise du pays (lot 3b-2) : appliquées quand le partenaire n'a pas fixé

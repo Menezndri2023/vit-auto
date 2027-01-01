@@ -25,10 +25,7 @@ import { useToast } from "../context/ToastContext";
 import { useSocket } from "../context/SocketContext";
 import { useChat } from "../context/ChatContext";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { PAYMENTS_ENABLED_FALLBACK, PAYMENTS_DISABLED_NOTICE } from "../config/featureFlags";
-import { achatsNumeriquesPermis, MESSAGE_ACHAT_HORS_APP } from "../utils/achatsNumeriques";
-// Palier de la mise en avant incluse dans un plan (server/constants/subscriptionPlans.js INCLUDED_BOOST_TIER).
-const TIER_BOOST_INCLUS = "7d";
+import MiseEnAvantModal from "../components/MiseEnAvant/MiseEnAvantModal";
 import PartnerCalendar from "../components/PartnerCalendar/PartnerCalendar";
 import PartnerBusinessManager from "../components/PartnerBusinessManager/PartnerBusinessManager";
 import PartnerOpportunities from "../components/PartnerOpportunities/PartnerOpportunities";
@@ -1710,7 +1707,6 @@ export default function VendorDashboard() {
   const [contractsLoading, setContractsLoading] = useState(false);
   const [legalDocuments, setLegalDocuments] = useState([]); // LOI/Agreement — voir contractController.getPartnerContracts
   const [subscription,   setSubscription]   = useState(null);
-  const [includedBoosts, setIncludedBoosts] = useState(null);
   const [commRates,      setCommRates]      = useState(null); // { location, essai, chauffeur, leasing } — depuis /api/pricing/config
   const [partnerStats,   setPartnerStats]   = useState(null); // agrégation serveur — voir loadPartnerStats
   const [analytics,      setAnalytics]      = useState(null); // tendance mensuelle, top véhicules, clientèle — voir loadAnalytics
@@ -1755,8 +1751,8 @@ export default function VendorDashboard() {
     [loadPartnerOrders]
   );
 
-  const [boostTarget,    setBoostTarget]    = useState(null);
-  const [boostModal,     setBoostModal]     = useState(null); // { vehicleId, title } — véhicule en cours de sélection de palier boost
+  // Fenêtre « Mettre en avant » (lot F3a) : { cible, id, titre } — tous métiers.
+  const [boostModal,     setBoostModal]     = useState(null);
 
   // ── Congés bloqués par chauffeur ──────────────────────────────────────────
   const [blackoutModal, setBlackoutModal] = useState(null); // driver en cours d'édition
@@ -2146,9 +2142,6 @@ export default function VendorDashboard() {
     setActivityEditSaving(false);
   };
 
-  const [boostTier,      setBoostTier]      = useState("30d");
-  const [boostPromoCode, setBoostPromoCode] = useState("");
-  const [boostPricing,   setBoostPricing]   = useState(null); // { "24h": { montant, devise }, ... } — devise du pays du partenaire, depuis /api/subscriptions/me
   const [orderFilter,    setOrderFilter]    = useState("all");
   const [statusFilter,   setStatusFilter]   = useState("all");
   // Suppression par sélection (annonces véhicules ET profils chauffeur) —
@@ -2288,20 +2281,17 @@ export default function VendorDashboard() {
       // Le quota est CALCULÉ par le serveur : l'interface l'affiche, elle ne le
       // recompte jamais — deux calculs finiraient par diverger, et c'est le
       // partenaire qui verrait un chiffre faux avant de cliquer.
-      .then((d) => { setSubscription(d.subscription); setBoostPricing(d.pricing?.boosts || null); setIncludedBoosts(d.includedBoosts || null); setTauxPartenaire(d.commissions?.actuelle || null); })
+      .then((d) => { setSubscription(d.subscription); setTauxPartenaire(d.commissions?.actuelle || null); })
       .catch(() => {});
   }, [isAuthenticated, token]);
 
   // Taux de commission courants (standard ou premium selon l'abonnement actif) —
   // remplace DEFAULT_COMM_RATE dès que la config admin est chargée, pour ne
   // jamais afficher une prévision de commission périmée.
-  // Ouverture des paiements : décidée par le serveur (PAYMENTS_ENABLED) et lue
-  // dans la même config. Repli fermé tant que la réponse n'est pas arrivée.
-  const [paymentsOpen, setPaymentsOpen] = useState(PAYMENTS_ENABLED_FALLBACK);
   useEffect(() => {
     fetch("/api/pricing/config")
       .then((r) => r.json())
-      .then((d) => { setCommRates(d.commissions); setPaymentsOpen(d.paymentsEnabled ?? PAYMENTS_ENABLED_FALLBACK); })
+      .then((d) => { setCommRates(d.commissions); })
       .catch(() => {});
   }, []);
 
@@ -2501,22 +2491,31 @@ export default function VendorDashboard() {
 
 
   /* ── Actions ─────────────────────────────────────────────────────────────── */
-  const handleBoost = async (vehicleId, tier = "30d", promoCode = "") => {
-    if (!token) { navigate("/login?returnTo=/vendor/dashboard"); return; }
-    setBoostTarget(vehicleId);
-    try {
-      const r = await fetch("/api/subscriptions/boost", {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ vehicleId, tier, promoCode: promoCode.trim() || undefined }),
-      });
-      const d = await r.json();
-      if (r.ok) { toastSuccess(d.message || t("tbm.boostEnvoye")); setBoostModal(null); setBoostPromoCode(""); }
-      else toastError(d.message || "Erreur.");
-    } catch { toastError(t("tbm.reseau")); }
-    finally { setBoostTarget(null); }
+  // Mise en avant réussie (lot F3a) : l'abonnement et la liste du métier sont
+  // relus pour afficher « Mise en avant jusqu'au … » sans recharger la page.
+  const apresMiseEnAvant = (cible, id, d) => {
+    if (d?.subscription) setSubscription(d.subscription);
+    const boost = [...(d?.subscription?.boosts || [])].reverse().find((b) => String(b.annonce || b.vehicle) === String(id));
+    if (!boost?.endDate) return;
+    const maj = (liste) => liste.map((x) => (String(x._id) === String(id) ? { ...x, sponsoredUntil: boost.endDate } : x));
+    if (cible === "chauffeur") setMyDrivers(maj);
+    if (cible === "activite") setMyActivities(maj);
+    if (cible === "piece") setMyParts(maj);
   };
-
-  const BOOST_TIER_LABELS = { "24h": "24 heures", "7d": "7 jours", "30d": "30 jours", international: "Internationale" };
+  // Bouton « Mettre en avant » d'une annonce publiée, ou date de fin si elle
+  // l'est déjà (chauffeurs, loisirs, pièces — les véhicules ont le leur).
+  const boutonMiseEnAvant = (cible, item, titre) => {
+    if (item.status !== "approved") return null;
+    if (item.sponsoredUntil && new Date(item.sponsoredUntil) > new Date()) {
+      return <span className={styles.vTag} data-en-avant>{t("mea.enCours", { date: new Date(item.sponsoredUntil).toLocaleDateString(localeDe(lang)) })}</span>;
+    }
+    return (
+      <button className={`${styles.btnOutil} ${styles.btnOutilBoost}`} data-mettre-en-avant={cible}
+        onClick={() => setBoostModal({ cible, id: item._id, titre })}>
+        <Rocket size={14} aria-hidden="true" /> {t("mea.bouton")}
+      </button>
+    );
+  };
 
   const handleOpenPromo = (vehicle) => {
     const existing = Array.isArray(vehicle.promotions) ? vehicle.promotions : [];
@@ -4417,7 +4416,7 @@ export default function VendorDashboard() {
                 // terminée depuis des mois.
                 const isBoosted = subscription?.boosts?.some((b) =>
                   b.isActive
-                  && String(b.vehicle) === String(vid)
+                  && String(b.annonce || b.vehicle) === String(vid)
                   && (!b.endDate || new Date(b.endDate) > new Date())
                 );
                 const orderCount = allOrders.filter((b) => String(b.vehicleId) === String(vid)).length;
@@ -4491,14 +4490,12 @@ export default function VendorDashboard() {
                             rien, elle part au support qui l'active. */}
                         {/* Application iOS/Android : seule la mise en avant INCLUSE
                             dans le plan (gratuite) reste proposée — aucun achat. */}
-                        {!isBoosted && (achatsNumeriquesPermis() || includedBoosts?.restants > 0) && (
+                        {!isBoosted && (
                           <button
                             className={`${styles.btnOutil} ${styles.btnOutilBoost}`}
-                            onClick={() => { setBoostTier(includedBoosts?.restants > 0 || !achatsNumeriquesPermis() ? TIER_BOOST_INCLUS : "30d"); setBoostPromoCode(""); setBoostModal({ vehicleId: vid, title: vehicle.name || vehicle.title }); }}
-                            disabled={boostTarget === vid}
-                            title={!paymentsOpen ? PAYMENTS_DISABLED_NOTICE : undefined}
+                            onClick={() => setBoostModal({ cible: "vehicule", id: vid, titre: vehicle.name || vehicle.title })}
                           >
-                            <Rocket size={14} aria-hidden="true" /> {boostTarget === vid ? "…" : t("tb.booster")}
+                            <Rocket size={14} aria-hidden="true" /> {t("tb.booster")}
                           </button>
                         )}
                       </div>
@@ -4633,6 +4630,7 @@ export default function VendorDashboard() {
                     </div>
                     <div className={styles.vehicleCardActions}>
                       <button className={styles.btnSecondary} onClick={() => openDriverEdit(drv)}><Pencil size={16} aria-hidden="true" /> {t("tb.modifier")}</button>
+                      {boutonMiseEnAvant("chauffeur", drv, `${drv.firstName || ""} ${drv.lastName || ""}`.trim())}
                       <button className={styles.btnSecondary} onClick={() => { setBlackoutModal(drv); setBlackoutForm({ start: "", end: "", reason: "" }); }}><Ban size={16} aria-hidden="true" /> {t("tb.conges")}</button>
                       <button className={styles.btnDanger} onClick={() => { if (confirm(t("tb.supprProfilConf"))) { fetch(`/api/drivers/${drv._id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).then(async (res) => { if (!res.ok) { const data = await res.json().catch(() => ({})); toastError(data.message || t("tb.supprProfilKo")); return; } toastSuccess(t("tb.profilSuppr")); setMyDrivers((p) => p.filter((d) => d._id !== drv._id)); }).catch(() => toastError(t("tb.profilReseauKo"))); } }}>{t("tb.supprimer")}</button>
                     </div>
@@ -4716,6 +4714,7 @@ export default function VendorDashboard() {
                     </div>
                     <div className={styles.vehicleCardActions}>
                       <button className={styles.btnSecondary} onClick={() => openActivityEdit(act)}><Pencil size={16} aria-hidden="true" /> {t("tb.modifier")}</button>
+                      {boutonMiseEnAvant("activite", act, act.title)}
                       <button className={styles.btnSecondary}
                         onClick={() => {
                           fetch(`/api/activities/${act._id}`, {
@@ -4808,6 +4807,7 @@ export default function VendorDashboard() {
                     </div>
                     <div className={styles.vehicleCardActions}>
                       <button className={styles.btnSecondary} onClick={() => openPartEdit(part)}><Pencil size={16} aria-hidden="true" /> {t("tb.modifier")}</button>
+                      {boutonMiseEnAvant("piece", part, part.title)}
                       <button className={styles.btnSecondary}
                         onClick={() => {
                           fetch(`/api/parts/${part._id}`, {
@@ -5538,39 +5538,8 @@ export default function VendorDashboard() {
       )}
 
       {boostModal && (
-        <div className={styles.modalBackdrop} onClick={() => setBoostModal(null)}>
-          <div className={styles.rejectModal} onClick={(e) => e.stopPropagation()}>
-            <h3><Star size={16} aria-hidden="true" /> {t("fp.booster")} — {boostModal.title}</h3>
-            <p style={{ margin: "0 0 14px", fontSize: "0.85rem", color: "#64748b" }}>{achatsNumeriquesPermis()
-              ? t("fp.boostChoix")
-              : `${t((includedBoosts?.restants || 0) > 1 ? "fp.boostInclusPl" : "fp.boostInclus", { n: includedBoosts?.restants || 0 })} ${MESSAGE_ACHAT_HORS_APP}`}</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-              {Object.keys(BOOST_TIER_LABELS).filter((tier) => achatsNumeriquesPermis() || tier === TIER_BOOST_INCLUS).map((tier) => (
-                <label key={tier} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 12px", border: `1.5px solid ${boostTier === tier ? "#1e3a6e" : "#e2e8f0"}`, borderRadius: 9, cursor: "pointer" }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <input type="radio" name="boostTier" checked={boostTier === tier} onChange={() => setBoostTier(tier)} />
-                    {libelleOu(t, `fp.palier.${tier}`, BOOST_TIER_LABELS[tier])}
-                  </span>
-                  <strong>{!achatsNumeriquesPermis() ? t("fp.incluse") : boostPricing?.[tier]?.montant != null ? formatLiteral(boostPricing[tier].montant, boostPricing[tier].devise) : "—"}</strong>
-                </label>
-              ))}
-            </div>
-            {achatsNumeriquesPermis() && (
-              <>
-                <label style={{ fontSize: ".8rem", fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>{t("fp.codePromo")}</label>
-                <input value={boostPromoCode} onChange={(e) => setBoostPromoCode(e.target.value)} placeholder={t("fp.codePromoEx")}
-                  style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", border: "1.5px solid #e2e8f0", borderRadius: 8, fontSize: ".85rem", marginBottom: 14 }} />
-              </>
-            )}
-            <div className={styles.rejectActions}>
-              <button className={styles.btnPrimary} disabled={boostTarget === boostModal.vehicleId}
-                onClick={() => handleBoost(boostModal.vehicleId, boostTier, boostPromoCode)}>
-                {boostTarget === boostModal.vehicleId ? "…" : t("fp.confirmer")}
-              </button>
-              <button className={styles.btnSecondary} onClick={() => setBoostModal(null)}>{t("fp.annuler")}</button>
-            </div>
-          </div>
-        </div>
+        <MiseEnAvantModal cible={boostModal.cible} annonce={{ id: boostModal.id, titre: boostModal.titre }}
+          onClose={() => setBoostModal(null)} onDone={(d) => apresMiseEnAvant(boostModal.cible, boostModal.id, d)} />
       )}
 
       {promoModal && (

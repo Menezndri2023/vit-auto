@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
+import MiseEnAvantModal from "../components/MiseEnAvant/MiseEnAvantModal";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
@@ -25,7 +26,6 @@ const fmtDate = (d, lang) => d ? new Date(d).toLocaleDateString(localeDe(lang), 
 // Libellés traduits (src/i18n/espacePartenaire.js) ; les couleurs restent ci-dessous.
 const libStatut = (t, s) => (STATUS_CFG[s] ? t(`pub.st.${s}`) : s);
 const libStatutIE = (t, s) => (["approved", "rejected", "sold", "archived"].includes(s) ? t(`pub.ie.${s}`) : t(`pub.st.${IE_STATUS_CFG[s] ? s : "pending"}`));
-const dureeBoost = (t, jours) => (jours === 1 ? t("pub.j1") : t("pub.jn", { n: jours }));
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -172,96 +172,6 @@ const VehicleCard = ({ v, bookings, onDelete, onBoost, onLifecycle, paymentsOpen
             ))}
           </div>
         )}
-      </div>
-    </div>
-  );
-};
-
-// ── Modal boost ───────────────────────────────────────────────────────────────
-// 4 paliers de mise en avant configurables admin (PricingConfig.boosts, voir
-// pricingEngine.getBoostPrice) — POST /api/subscriptions/boost {vehicleId, tier},
-// activé après confirmation admin du paiement (subscriptionController.js).
-const BOOST_TIERS = [
-  { tier: "24h",           jours: 1,  color: "#f59e0b" },
-  { tier: "7d",             jours: 7,  color: "#0ea5e9" },
-  { tier: "30d",            jours: 30, color: "#ff4d2d" },
-  { tier: "international",  jours: 30, color: "#33508f" },
-];
-
-const BoostModal = ({ vehicle, token, onClose, onBoosted }) => {
-  const { fmtUSD } = useCurrency();
-  const { t } = useI18n();
-  const [prices, setPrices] = useState({});
-  const [selected, setSelected] = useState("30d");
-  const [submitting, setSubmitting] = useState(false);
-  const [err, setErr] = useState(null);
-
-  useEffect(() => {
-    fetch("/api/pricing/config")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.boosts) setPrices(d.boosts); })
-      .catch(() => {});
-  }, []);
-
-  const handleBoost = async () => {
-    const vehicleId = vehicle?.id || vehicle?._id;
-    if (!vehicleId) return;
-    setSubmitting(true);
-    setErr(null);
-    try {
-      const res = await fetch("/api/subscriptions/boost", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ vehicleId, tier: selected }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) { setErr(data?.message || t("pub.boostKo")); return; }
-      onBoosted?.(data.message);
-      onClose();
-    } catch {
-      setErr(t("pub.reseauKo"));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div className={styles.modalOverlay} onClick={onClose}>
-      <div className={styles.boostModal} onClick={(e) => e.stopPropagation()}>
-        <button className={styles.modalClose} onClick={onClose}>✕</button>
-        <h2 className={styles.boostTitle}><Zap size={20} aria-hidden="true" /> {t("pub.boostTitre")}</h2>
-        <p className={styles.boostSub}>{t("pub.boostSous", { nom: vehicle?.name || "" })}</p>
-        <div className={styles.boostPacksGrid}>
-          {BOOST_TIERS.map((b) => (
-            <div
-              key={b.tier}
-              className={styles.boostPack}
-              style={{ borderColor: b.color + (selected === b.tier ? "" : "44"), cursor: "pointer", outline: selected === b.tier ? `2px solid ${b.color}` : "none" }}
-              onClick={() => setSelected(b.tier)}
-            >
-              <div className={styles.boostPackName} style={{ color: b.color }}>{t(`pub.b.${b.tier}`)}</div>
-              <div className={styles.boostPackPrice}>{prices[b.tier] != null ? fmtUSD(prices[b.tier]) : "…"}</div>
-              <div className={styles.boostPackDays}>{dureeBoost(t, b.jours)}</div>
-              <ul className={styles.boostPackFeatures}>
-                <li><span style={{ color: b.color }}>✓</span> {t("pub.badgeSpons")}</li>
-                <li><span style={{ color: b.color }}>✓</span> {t("pub.priorite")}</li>
-                {b.tier === "international" && <li><span style={{ color: b.color }}>✓</span> {t("pub.multiPays")}</li>}
-              </ul>
-            </div>
-          ))}
-        </div>
-        {err && <p style={{ color: "#ef4444", fontSize: ".85rem", margin: "12px 0 0" }}>{err}</p>}
-        <button
-          className={styles.boostPackBtn}
-          style={{ background: BOOST_TIERS.find((b) => b.tier === selected)?.color, opacity: submitting ? 0.7 : 1, cursor: submitting ? "not-allowed" : "pointer", marginTop: 12 }}
-          onClick={handleBoost}
-          disabled={submitting}
-        >
-          {submitting ? t("pub.envoi") : t("pub.demander")}
-        </button>
-        <p style={{ fontSize: ".72rem", color: "#94a3b8", margin: "8px 0 0" }}>
-          {t("pub.activee")}
-        </p>
       </div>
     </div>
   );
@@ -711,13 +621,12 @@ const VendorPublish = () => {
       )}
 
       {/* ── Modal boost ── */}
-      {boostVehicle && achatsNumeriquesPermis() && (
-        <BoostModal
-          vehicle={boostVehicle}
-          token={token}
-          onClose={() => setBoost(null)}
-          onBoosted={(msg) => toastOk(msg || t("pub.boostEnvoye"))}
-        />
+      {/* Fenêtre commune à tous les métiers (lot F3a) : niveaux, durées,
+          inclus et pack ; dans l'application, seulement l'inclus et le pack. */}
+      {boostVehicle && (
+        <MiseEnAvantModal cible="vehicule"
+          annonce={{ id: boostVehicle.id || boostVehicle._id, titre: boostVehicle.name || boostVehicle.title }}
+          onClose={() => setBoost(null)} />
       )}
 
       {/* ── Modal suppression ── */}

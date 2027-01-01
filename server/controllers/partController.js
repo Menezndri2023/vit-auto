@@ -30,6 +30,8 @@ import {
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { delaiReponsePartenaire } from "../services/delaiReponse.js";
+import { rangsParProprietaire } from "../services/spotlightEngine.js";
+import { classerCatalogue, estSponsorise } from "../services/miseEnAvant.js";
 // Quota d'annonces du secteur « pièces » (voir services/quotaAnnonces.js) :
 // le compteur vit ici, avec le modèle.
 enregistrerCompteur("pieces", (ownerId, statutsActifs) =>
@@ -396,8 +398,12 @@ export const getParts = async (req, res) => {
         const up = String(country).toUpperCase();
         return p.country === up || (p.shipping?.countries || []).includes(up);
       });
-    cacheSet(cacheKey, parts);
-    res.json(parts);
+    // Lot F3a (01/01/2027) : pièces mis en avant d'abord (« Pièces à la une »), puis rang de
+    // formule (Premium, Pro, Fondateur), puis l'ordre habituel (note, date).
+    const classees = classerCatalogue(parts, await rangsParProprietaire())
+      .map((p) => ({ ...p, sponsorise: estSponsorise(p) }));
+    cacheSet(cacheKey, classees);
+    res.json(classees);
   } catch (err) {
     logger.error("getParts:", err);
     res.status(500).json({ message: "Erreur récupération des pièces." });

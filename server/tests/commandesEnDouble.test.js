@@ -47,8 +47,8 @@ describe("Commandes payantes en double", () => {
   it("mise en avant payante : deux clics → une seule commande", async () => {
     const p = await createUser({ role: "partenaire", country: "MA" });
     const v = await createVehicleDoc({ owner: p._id });
-    const a = await appeler(purchaseBoost, p, { vehicleId: String(v._id), tier: "7d", paymentMethod: "virement" });
-    const b = await appeler(purchaseBoost, p, { vehicleId: String(v._id), tier: "7d", paymentMethod: "virement" });
+    const a = await appeler(purchaseBoost, p, { vehicleId: String(v._id), tier: "une_15", paymentMethod: "virement" });
+    const b = await appeler(purchaseBoost, p, { vehicleId: String(v._id), tier: "une_15", paymentMethod: "virement" });
     expect(a.statusCode).toBe(201);
     expect(b.body.dejaEnregistree).toBe(true);
     expect(b.body.commande.reference).toBe(a.body.commande.reference);

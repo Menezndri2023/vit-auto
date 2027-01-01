@@ -42,7 +42,7 @@ describe("Identifiant malformé dans le body — jamais de 500", () => {
 
   it("purchaseBoost refuse un vehicleId malformé", async () => {
     const partner = await createUser({ role: "partenaire" });
-    const { req, res } = mockReqRes({ user: partner, body: { vehicleId: "1757230000000", tier: "24h" } });
+    const { req, res } = mockReqRes({ user: partner, body: { vehicleId: "1757230000000", tier: "une_7" } });
     await purchaseBoost(req, res);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.status).not.toHaveBeenCalledWith(500);

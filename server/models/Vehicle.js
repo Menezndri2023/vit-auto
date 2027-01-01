@@ -432,6 +432,9 @@ const vehicleSchema = new mongoose.Schema({
   // n'influence jamais `featured`, qui reste une curation manuelle de l'admin.
   boostLevel:     { type: Number,  default: 0 },
   sponsoredUntil: { type: Date,    default: null },
+  // « une » (tête des résultats) ou « accueil » (emplacements de l'accueil),
+  // lot F3a ; null = ancien palier, qui vaut pour les deux comme avant.
+  boostNiveau:    { type: String, enum: ["une", "accueil", null], default: null },
 
   // ── Statistiques ──────────────────────────────────────────
   vues:          { type: Number, default: 0 },

@@ -28,6 +28,8 @@ import { normaliserFicheChauffeur, incoherencesTarifs } from "../utils/ficheChau
 import { politiqueCommuneChauffeur } from "../services/payment/modalites.js";
 import { getConfig } from "../services/pricingEngine.js";
 import { identiteVerifieeDe } from "../utils/publishingGate.js";
+import { rangsParProprietaire } from "../services/spotlightEngine.js";
+import { classerCatalogue, estSponsorise } from "../services/miseEnAvant.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_DRIVER_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -526,8 +528,12 @@ export const getDrivers = async (req, res) => {
         .lean(),
       (d) => d.country === String(country).toUpperCase());
 
-    const delais = await delaisReponseChauffeurs(drivers.map((d) => d._id));
-    const publicDrivers = drivers.map((d) => fichePublique(d, delais.get(String(d._id))));
+    // Lot F3a (01/01/2027) : chauffeurs mis en avant d'abord (bandeau
+    // « Chauffeurs recommandés »), puis rang de formule (Premium, Pro,
+    // Fondateur), puis l'ordre habituel (note, date).
+    const classes = classerCatalogue(drivers, await rangsParProprietaire());
+    const delais = await delaisReponseChauffeurs(classes.map((d) => d._id));
+    const publicDrivers = classes.map((d) => ({ ...fichePublique(d, delais.get(String(d._id))), sponsorise: estSponsorise(d) }));
 
     cacheSet(cacheKey, publicDrivers);
     res.json(publicDrivers);

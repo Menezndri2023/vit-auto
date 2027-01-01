@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CIBLES_BOOST, TOUS_PALIERS_BOOST } from "../constants/miseEnAvant.js";
 
 const subscriptionSchema = new mongoose.Schema({
   vendor: {
@@ -76,11 +77,22 @@ const subscriptionSchema = new mongoose.Schema({
   // serveur le 1ᵉʳ du mois enverrait le rapport deux fois.
   lastMonthlyReportAt: { type: Date, default: null },
 
-  // Mises en avant (boosts d'annonces) — 4 paliers, voir PricingConfig.boosts.
+  // Crédits « À la une » 7 jours restants, achetés en pack (lot F3a) : sans
+  // date limite, consommés après les mises en avant incluses du mois.
+  creditsUne: { type: Number, default: 0, min: 0 },
+
+  // Mises en avant (boosts d'annonces) — voir constants/miseEnAvant.js.
   boosts: [
     {
       vehicle:   { type: mongoose.Schema.Types.ObjectId, ref: "Vehicle" },
-      tier:      { type: String, enum: ["24h", "7d", "30d", "international"], default: "30d" },
+      // Lot F3a (01/01/2027) : une mise en avant porte sur une annonce de
+      // n'importe quel métier. `vehicle` reste rempli pour un véhicule
+      // (anciennes lectures) ; `annonce` porte l'identifiant quel que soit le métier.
+      cible:     { type: String, enum: [...CIBLES_BOOST, null], default: "vehicule" },
+      annonce:   { type: mongoose.Schema.Types.ObjectId, default: null },
+      // Pack de 5 « À la une » : crédits ajoutés à l'activation (voir creditsUne).
+      creditsAjoutes: { type: Number, default: 0 },
+      tier:      { type: String, enum: TOUS_PALIERS_BOOST, default: "30d" },
       startDate: { type: Date },
       endDate:   { type: Date },
       isActive:  { type: Boolean, default: false },

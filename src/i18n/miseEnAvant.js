@@ -1,0 +1,33 @@
+// Mises en avant de tous les métiers (lot F3a, 01/01/2027) : fenêtre
+// « Mettre en avant » de Mon espace, badge « Sponsorisé » et bandeaux des
+// catalogues (chauffeurs, import-export, pièces).
+export default {
+  "mea.titre": { fr: "Mettre en avant", en: "Promote", ar: "إبراز", es: "Destacar", zh: "推广" },
+  "mea.bouton": { fr: "Mettre en avant", en: "Promote", ar: "إبراز", es: "Destacar", zh: "推广" },
+  "mea.une": { fr: "À la une", en: "Top of category", ar: "في الواجهة", es: "Destacado", zh: "分类置顶" },
+  "mea.uneDesc": { fr: "En tête de votre catégorie, avec le badge « Sponsorisé ».", en: "At the top of your category, with the “Sponsored” badge.", ar: "في صدارة فئتك، مع شارة «مُموَّل».", es: "En cabeza de su categoría, con la insignia «Patrocinado».", zh: "位于所属分类顶部，带“赞助”标识。" },
+  "mea.accueil": { fr: "Accueil", en: "Home page", ar: "الصفحة الرئيسية", es: "Portada", zh: "首页" },
+  "mea.accueilDesc": { fr: "Sur la page d'accueil (places limitées) et en tête de votre catégorie.", en: "On the home page (limited places) and at the top of your category.", ar: "في الصفحة الرئيسية (أماكن محدودة) وفي صدارة فئتك.", es: "En la portada (plazas limitadas) y en cabeza de su categoría.", zh: "展示在首页（名额有限）并位于所属分类顶部。" },
+  "mea.accueilIndispo": { fr: "« Accueil » concerne les véhicules et les loisirs.", en: "“Home page” applies to vehicles and leisure.", ar: "«الصفحة الرئيسية» تخص المركبات والترفيه.", es: "«Portada» se aplica a vehículos y ocio.", zh: "“首页”仅适用于车辆和休闲。" },
+  "mea.jours": { fr: "{n} jours", en: "{n} days", ar: "{n} أيام", es: "{n} días", zh: "{n} 天" },
+  "mea.incluse": { fr: "Incluse", en: "Included", ar: "مشمول", es: "Incluido", zh: "已含" },
+  "mea.credit": { fr: "Pack", en: "Pack", ar: "الباقة", es: "Pack", zh: "套餐" },
+  "mea.resteInclus": { fr: "Incluses dans votre formule ce mois-ci : {n} « À la une ».", en: "Included in your plan this month: {n} “Top of category”.", ar: "المشمول في باقتك هذا الشهر: {n} «في الواجهة».", es: "Incluidos en su plan este mes: {n} «Destacado».", zh: "本月套餐内含：{n} 次“分类置顶”。" },
+  "mea.resteAccueil": { fr: "Incluses dans votre formule ce mois-ci : {n} « Accueil ».", en: "Included in your plan this month: {n} “Home page”.", ar: "المشمول في باقتك هذا الشهر: {n} «الصفحة الرئيسية».", es: "Incluidos en su plan este mes: {n} «Portada».", zh: "本月套餐内含：{n} 次“首页”。" },
+  "mea.resteCredits": { fr: "Crédits du pack : {n}.", en: "Pack credits: {n}.", ar: "رصيد الباقة: {n}.", es: "Créditos del pack: {n}.", zh: "套餐剩余：{n}。" },
+  "mea.pack": { fr: "Pack de 5 « À la une » 7 jours", en: "Pack of 5 “Top of category” 7 days", ar: "باقة 5 «في الواجهة» لمدة 7 أيام", es: "Pack de 5 «Destacado» 7 días", zh: "5 次“分类置顶”7 天套餐" },
+  "mea.packDesc": { fr: "À utiliser quand vous voulez, sur n'importe laquelle de vos annonces.", en: "Use them whenever you want, on any of your listings.", ar: "استعملها متى شئت، على أي من إعلاناتك.", es: "Úselos cuando quiera, en cualquiera de sus anuncios.", zh: "可随时用于您的任意发布。" },
+  "mea.acheterPack": { fr: "Ajouter le pack", en: "Add the pack", ar: "إضافة الباقة", es: "Añadir el pack", zh: "添加套餐" },
+  "mea.facture": { fr: "Aucun paiement maintenant : le montant figure sur votre facture mensuelle.", en: "No payment now: the amount appears on your monthly invoice.", ar: "لا دفع الآن: يظهر المبلغ في فاتورتك الشهرية.", es: "Sin pago ahora: el importe figura en su factura mensual.", zh: "现在无需付款：金额将计入您的月度账单。" },
+  "mea.codePromo": { fr: "Code promo (facultatif)", en: "Promo code (optional)", ar: "رمز ترويجي (اختياري)", es: "Código promocional (opcional)", zh: "优惠码（可选）" },
+  "mea.confirmer": { fr: "Confirmer", en: "Confirm", ar: "تأكيد", es: "Confirmar", zh: "确认" },
+  "mea.annuler": { fr: "Annuler", en: "Cancel", ar: "إلغاء", es: "Cancelar", zh: "取消" },
+  "mea.chargement": { fr: "Chargement…", en: "Loading…", ar: "جارٍ التحميل…", es: "Cargando…", zh: "加载中…" },
+  "mea.indisponible": { fr: "Tarifs indisponibles pour le moment.", en: "Prices unavailable for now.", ar: "الأسعار غير متاحة حالياً.", es: "Tarifas no disponibles por ahora.", zh: "暂时无法获取价格。" },
+  "mea.enCours": { fr: "Mise en avant jusqu'au {date}", en: "Promoted until {date}", ar: "مُبرز حتى {date}", es: "Destacado hasta el {date}", zh: "推广至 {date}" },
+  "mea.sponsorise": { fr: "Sponsorisé", en: "Sponsored", ar: "مُموَّل", es: "Patrocinado", zh: "赞助" },
+  "mea.chauffeursRecommandes": { fr: "Chauffeurs recommandés", en: "Recommended drivers", ar: "سائقون موصى بهم", es: "Chóferes recomendados", zh: "推荐司机" },
+  "mea.selectionExport": { fr: "Sélection export", en: "Export selection", ar: "مختارات التصدير", es: "Selección exportación", zh: "出口精选" },
+  "mea.piecesALaUne": { fr: "Pièces à la une", en: "Featured parts", ar: "قطع في الواجهة", es: "Recambios destacados", zh: "精选配件" },
+  "mea.horsApp": { fr: "Dans l'application, seules les mises en avant incluses ou du pack sont disponibles.", en: "In the app, only included or pack promotions are available.", ar: "في التطبيق، تتوفر فقط عمليات الإبراز المشمولة أو من الباقة.", es: "En la aplicación solo están disponibles los destacados incluidos o del pack.", zh: "在应用内，仅可使用套餐内含或已购套餐的推广。" },
+};

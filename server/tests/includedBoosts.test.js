@@ -83,7 +83,7 @@ describe("Mises en avant incluses dans l'abonnement", () => {
     // en quota.
     const partenaire = await abonne("business");
     const v1 = await createVehicleDoc({ owner: partenaire._id });
-    await demanderBoost(partenaire, v1._id, "30d"); // palier non inclus ⇒ payant
+    await demanderBoost(partenaire, v1._id, "une_30"); // palier non inclus ⇒ payant
 
     const { req, res } = mockReqRes({ user: partenaire });
     await getMySubscription(req, res);

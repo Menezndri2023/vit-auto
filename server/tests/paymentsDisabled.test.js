@@ -71,7 +71,7 @@ describe("Paiements fermés — le serveur refuse, il ne se fie pas à l'interfa
     const vehicule = await createVehicleDoc({ owner: partenaire._id });
     const { req, res } = mockReqRes({
       user: partenaire,
-      body: { vehicleId: String(vehicule._id), tier: "30d", paymentMethod: "card" },
+      body: { vehicleId: String(vehicule._id), tier: "une_30", paymentMethod: "card" },
     });
 
     await purchaseBoost(req, res);
@@ -84,7 +84,7 @@ describe("Paiements fermés — le serveur refuse, il ne se fie pas à l'interfa
     const { purchaseBoost } = await chargerControleur("false");
     const partenaire = await createUser({ role: "partenaire" });
     const vehicule = await createVehicleDoc({ owner: partenaire._id });
-    const { req, res } = mockReqRes({ user: partenaire, body: { vehicleId: String(vehicule._id), tier: "30d" } });
+    const { req, res } = mockReqRes({ user: partenaire, body: { vehicleId: String(vehicule._id), tier: "une_30" } });
 
     await purchaseBoost(req, res);
 

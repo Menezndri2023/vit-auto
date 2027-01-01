@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CHAMPS_MISE_EN_AVANT } from "../constants/miseEnAvant.js";
 import { cacheClear } from "../utils/catalogCache.js";
 import { LICENSE_CATEGORIES } from "../constants/licenseCategories.js";
 
@@ -309,6 +310,9 @@ const driverSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
+
+// Mise en avant (lot F3a, 01/01/2027) — voir constants/miseEnAvant.js.
+driverSchema.add(CHAMPS_MISE_EN_AVANT);
 
 driverSchema.index({ owner: 1 });
 driverSchema.index({ status: 1 });

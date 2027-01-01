@@ -1,4 +1,5 @@
 import Ico from "../components/Icone/Ico";
+import { BadgeSponsorise } from "../components/MiseEnAvant/MiseEnAvantModal";
 import { useState, useMemo, useEffect, useCallback, useRef, Fragment } from "react";
 import { LayoutGrid, KeyRound, Tag, UserRound, Globe, Sailboat, Wrench } from "lucide-react";
 import { BadgeDemo } from "../components/BadgeDemo/BadgeDemo";
@@ -144,6 +145,25 @@ const anneesExperience = (valeur) => {
   return Number.isFinite(n) && n > 0 && n < 70 ? n : 0;
 };
 
+// Annonces mises en avant d'un métier (lot F3a, 01/01/2027) : regroupées sous
+// leur titre (« Chauffeurs recommandés », « Pièces à la une »…) en tête de la
+// liste, jamais mélangées à un autre métier. Tri choisi par le visiteur
+// (prix, date) : plus de regroupement, son choix prime.
+function GrilleAvecRecommandes({ liste, titre, rendu, classe, regrouper }) {
+  const recommandes = regrouper ? liste.filter((x) => x.sponsorise) : [];
+  if (!recommandes.length) return <div className={classe}>{liste.map(rendu)}</div>;
+  const autres = liste.filter((x) => !x.sponsorise);
+  return (
+    <>
+      <section aria-label={titre} data-recommandes>
+        <h2 style={{ fontSize: "1.05rem", margin: "0 0 .75rem" }}>{titre}</h2>
+        <div className={classe}>{recommandes.map(rendu)}</div>
+      </section>
+      {autres.length > 0 && <div className={classe} style={{ marginTop: "1.5rem" }}>{autres.map(rendu)}</div>}
+    </>
+  );
+}
+
 export function DriverCard({ d }) {
   const { t } = useI18n();
   // Priorité à l'unité réellement renseignée — afficher un tarif jour avec un
@@ -170,6 +190,7 @@ export function DriverCard({ d }) {
       </div>
       <div className={styles.ieCardBody}>
         {d.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
+        {d.sponsorise && <BadgeSponsorise />}
         <strong className={styles.ieCardTitle}>{d.firstName} {d.lastName}</strong>
         <span className={styles.ieCardMeta}>
           {d.title || t("catalogue.driverDefaultTitle")}
@@ -241,6 +262,7 @@ export function ActivityCard({ a }) {
       </div>
       <div className={styles.ieCardBody}>
         {a.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
+        {a.sponsorise && <BadgeSponsorise />}
         <strong className={styles.ieCardTitle}>{a.title}</strong>
         <span className={styles.ieCardMeta}>
           <Ico e="📍" /> {a.ville || "—"}
@@ -282,6 +304,7 @@ export function PartCard({ p }) {
       </div>
       <div className={styles.ieCardBody}>
         {p.demo && <BadgeDemo style={{ alignSelf: "flex-start" }} />}
+        {p.sponsorise && <BadgeSponsorise />}
         <strong className={styles.ieCardTitle}>{p.title}</strong>
         <span className={styles.ieCardMeta}>
           {CLE_ETAT_PIECE[p.condition] ? t(CLE_ETAT_PIECE[p.condition]) : (PART_CONDITION_LABELS[p.condition] || p.condition)}
@@ -1308,9 +1331,8 @@ const Catalogue = () => {
             ) : (
               <>
                 {chauffeursFiltered.length > 0 && (
-                  <div className={styles.ieGrid}>
-                    {chauffeursFiltered.map((d) => <DriverCard key={d._id} d={d} />)}
-                  </div>
+                  <GrilleAvecRecommandes liste={chauffeursFiltered} titre={t("mea.chauffeursRecommandes")} classe={styles.ieGrid}
+                    regrouper={sortKey === "default"} rendu={(d) => <DriverCard key={d._id} d={d} />} />
                 )}
                 {voituresAvecChauffeur.length > 0 && (
                   <section aria-labelledby="titre-voitures-chauffeur" style={{ marginTop: chauffeursFiltered.length ? "2rem" : 0 }}>
@@ -1403,9 +1425,8 @@ const Catalogue = () => {
                 )}
               </div>
             ) : (
-              <div className={styles.ieGrid}>
-                {activitiesFiltered.map((a) => <ActivityCard key={a._id} a={a} />)}
-              </div>
+              <GrilleAvecRecommandes liste={activitiesFiltered} titre={t("mea.une")} classe={styles.ieGrid}
+                regrouper={sortKey === "default"} rendu={(a) => <ActivityCard key={a._id} a={a} />} />
             )}
           </div>
         )}
@@ -1432,9 +1453,8 @@ const Catalogue = () => {
                 )}
               </div>
             ) : (
-              <div className={styles.ieGrid}>
-                {partsFiltered.map((p) => <PartCard key={p._id} p={p} />)}
-              </div>
+              <GrilleAvecRecommandes liste={partsFiltered} titre={t("mea.piecesALaUne")} classe={styles.ieGrid}
+                regrouper={sortKey === "default"} rendu={(p) => <PartCard key={p._id} p={p} />} />
             )}
           </div>
         )}

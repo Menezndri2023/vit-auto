@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CHAMPS_MISE_EN_AVANT } from "../constants/miseEnAvant.js";
 import { cacheClear } from "../utils/catalogCache.js";
 import { INCOTERM_CODES } from "../constants/incoterms.js";
 
@@ -183,6 +184,9 @@ importExportListingSchema.index({ status: 1, createdAt: -1 });
 // 219 annonces (photos base64, 1,7 Mo par annonce en moyenne). D'où un 500 sur
 // l'onglet « Partenaires Export », à n'importe quelle pagination.
 importExportListingSchema.index({ createdAt: -1 });
+// Mise en avant (lot F3a, 01/01/2027) — voir constants/miseEnAvant.js.
+importExportListingSchema.add(CHAMPS_MISE_EN_AVANT);
+
 importExportListingSchema.index({ partner: 1 });
 importExportListingSchema.index({ sourceCountry: 1 });
 // Le filtrage pays teste sourceCountry OU availableIn (voir getListings) —
