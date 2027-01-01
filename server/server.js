@@ -820,6 +820,22 @@ async function runStartupMigrations() {
         await reporterSurFactureMensuelle(["VA-ABO-2027-ADB36BB4"]);
       });
 
+      // Type de partenaire resté à « concessionnaire » par défaut alors que le
+      // métier est autre (chauffeur, loueur…) — exploitant, 01/01/2027
+      // (Taxi Confort Maroc). Les documents signés affichaient déjà le bon type
+      // (calculé depuis le métier) ; seul le champ enregistré est corrigé.
+      await runOnceMigration("type-partenaire-aligne-metier-2027-01-01", async () => {
+        const { default: PartnerOnboarding } = await import("./models/PartnerOnboarding.js");
+        const { ACTIVITY_TO_PARTNER_TYPE } = await import("./constants/partnerTaxonomy.js");
+        let total = 0;
+        for (const [activity, type] of Object.entries(ACTIVITY_TO_PARTNER_TYPE)) {
+          if (type === "concessionnaire") continue;
+          const r = await PartnerOnboarding.updateMany({ activity, partnerType: "concessionnaire" }, { $set: { partnerType: type } });
+          total += r.modifiedCount || 0;
+        }
+        logger.info(`[Migration] ${total} dossier(s) partenaire : type aligné sur le métier.`);
+      });
+
       // Quotas par palier appliqués depuis le 11/12/2026 : les partenaires déjà
       // au-delà gardent leurs annonces et en sont prévenus une fois, sur les
       // trois canaux (exploitant, 2026-12-14 : texte et destinataires validés).

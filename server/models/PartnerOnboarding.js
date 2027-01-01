@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ACTIVITIES } from "../constants/partnerTaxonomy.js";
+import { ACTIVITIES, ACTIVITY_TO_PARTNER_TYPE } from "../constants/partnerTaxonomy.js";
 
 const auditEntrySchema = new mongoose.Schema({
   action:      { type: String, required: true },
@@ -314,6 +314,20 @@ const partnerOnboardingSchema = new mongoose.Schema({
 // Utilise le dernier numéro existant pour l'année courante (tri lexicographique
 // sur le suffix zéro-padé), plus robuste qu'un countDocuments() non-atomique.
 // L'unicité est de toute façon garantie par l'index unique sur referenceNumber.
+// Type de partenaire aligné sur le métier (01/01/2027) : la carte « Type de
+// partenaire » de l'assistant n'est pas obligatoire, et un partenaire qui ne
+// la touchait pas gardait la valeur par défaut « concessionnaire » — un
+// chauffeur (Taxi Confort Maroc) enregistré comme concessionnaire, faussant le
+// filtre par type de l'administration. Seule la valeur par défaut est
+// corrigée : un type spécialisé choisi exprès (assurance, expert…) reste.
+export function typePartenaireDuMetier(activity, partnerType) {
+  const attendu = activity && ACTIVITY_TO_PARTNER_TYPE[activity];
+  return attendu && partnerType === "concessionnaire" && attendu !== "concessionnaire" ? attendu : partnerType;
+}
+partnerOnboardingSchema.pre("validate", function () {
+  this.partnerType = typePartenaireDuMetier(this.activity, this.partnerType);
+});
+
 partnerOnboardingSchema.pre("save", async function () {
   if (!this.referenceNumber) {
     const year = new Date().getFullYear();
