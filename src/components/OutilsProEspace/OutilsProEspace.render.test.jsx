@@ -40,6 +40,8 @@ describe("Mon espace — groupe Outils Pro", () => {
     }
     // Plus aucun lien vers les anciennes pages.
     expect(document.querySelector('a[href^="/vendor/pro"], a[href^="/partner-pms"]')).toBeNull();
+    // Vocabulaire unique (01/01/2027) : « prospects », jamais « lead(s) ».
+    expect(document.querySelector("[data-outil-pro]").textContent).not.toMatch(/\blead/i);
     // Sous-vues des prospects.
     for (const nom of ["Mes prospects", "Devis", "Résumé"]) expect(screen.getByRole("button", { name: nom })).toBeTruthy();
   });
@@ -50,13 +52,15 @@ describe("Mon espace — groupe Outils Pro", () => {
     expect(screen.getByText("إدارة العملاء المحتملين")).toBeTruthy();
     expect(screen.getByText("عاجل!")).toBeTruthy();
     expect(within(barre()).getByText("أدوات Pro")).toBeTruthy();
-    expect(screen.queryByText("Gestion des Leads")).toBeNull();
+    expect(screen.queryByText("Mes prospects")).toBeNull();
   });
 
-  it("formule gratuite : le verrou « Ma flotte » montre ce que l'outil contient, le cadenas est sur l'onglet", async () => {
+  it("formule gratuite : le verrou Outils Pro montre ce que l'outil contient, le cadenas est sur l'onglet", async () => {
     ouvrir({ route: "/vendor/dashboard?tab=vitrine", extra: { partnerActivity: "loueur" },
       routes: { "/api/subscriptions/outils": { statut: "gratuit", plan: "free", outils: { maFlotte: { ouvert: false, planRequis: "business" } } } } });
-    const panneau = await screen.findByRole("region", { name: /Ma flotte — outils de gestion/ }, ATTENTE);
+    const panneau = await screen.findByRole("region", { name: /Outils Pro — prospects, devis et vitrine/ }, ATTENTE);
+    // Contenu exact (relevé du 01/01/2027) : plus de « Ma flotte » ni d'outils retirés.
+    expect(panneau.textContent).not.toMatch(/Ma flotte|Journal des véhicules|Vue d'ensemble de votre parc/);
     expect(within(panneau).getByRole("link", { name: /Pro/ }).getAttribute("href")).toBe("/plans");
     const onglet = within(barre()).getByRole("button", { name: /Vitrine/ });
     expect(within(onglet).getByLabelText(/Pro/)).toBeTruthy();

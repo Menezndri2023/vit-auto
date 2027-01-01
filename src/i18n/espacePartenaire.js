@@ -31,7 +31,13 @@ export default {
 
   // ─── Bandeau d'activation ────────────────────────────────────────────────
   "ba.active":    { fr: "Compte activé", en: "Account activated", ar: "الحساب مفعَّل", es: "Cuenta activada", zh: "账户已激活" },
-  "ba.resume":    { fr: "{o} offre(s) en ligne · {r} demande(s) reçue(s), {t} traitée(s)", en: "{o} offer(s) online · {r} request(s) received, {t} handled", ar: "{o} عرض(عروض) منشورة · {r} طلب(ات) مستلمة، {t} معالجة", es: "{o} oferta(s) en línea · {r} solicitud(es) recibida(s), {t} atendida(s)", zh: "{o} 个在线报价 · 收到 {r} 个请求，已处理 {t} 个" },
+  // Pluriels accordés (01/01/2027) : plus de « (s) », voir pluriel().
+  "ba.offres":    { fr: "{n} offres en ligne", en: "{n} offers online", ar: "{n} عروض منشورة", es: "{n} ofertas en línea", zh: "{n} 个在线报价" },
+  "ba.offresUn":  { fr: "{n} offre en ligne", en: "{n} offer online", ar: "{n} عرض منشور", es: "{n} oferta en línea", zh: "{n} 个在线报价" },
+  "ba.recues":    { fr: "{n} demandes reçues", en: "{n} requests received", ar: "{n} طلبات مستلمة", es: "{n} solicitudes recibidas", zh: "收到 {n} 个请求" },
+  "ba.recuesUn":  { fr: "{n} demande reçue", en: "{n} request received", ar: "{n} طلب مستلم", es: "{n} solicitud recibida", zh: "收到 {n} 个请求" },
+  "ba.traitees":  { fr: "{n} traitées", en: "{n} handled", ar: "{n} معالجة", es: "{n} atendidas", zh: "已处理 {n} 个" },
+  "ba.traiteesUn": { fr: "{n} traitée", en: "{n} handled", ar: "{n} معالج", es: "{n} atendida", zh: "已处理 {n} 个" },
   "ba.delai":     { fr: " · délai moyen de réponse : {m} min", en: " · average response time: {m} min", ar: " · متوسط مدة الرد: {m} دقيقة", es: " · tiempo medio de respuesta: {m} min", zh: " · 平均回复时间：{m} 分钟" },
   "ba.presque":   { fr: "Presque activé", en: "Almost activated", ar: "على وشك التفعيل", es: "Casi activada", zh: "即将激活" },
   "ba.reste":     { fr: "Pour recevoir vos premières demandes, il reste :", en: "To receive your first requests, you still need:", ar: "لتلقي طلباتك الأولى، يتبقى:", es: "Para recibir sus primeras solicitudes, falta:", zh: "要收到您的第一批请求，还需要：" },

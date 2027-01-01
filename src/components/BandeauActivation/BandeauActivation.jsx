@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, Rocket } from "lucide-react";
 import { useI18n } from "../../context/I18nContext";
 import { libelleCritere } from "../../utils/libellesPartenaire";
+import { pluriel } from "../../utils/localeLangue";
 
 // Activation du partenaire (prompt maître §6, 2026-10-28) — distincte de la
 // validation des documents (BandeauValidation) : un compte vérifié n'est
@@ -42,7 +43,7 @@ export default function BandeauActivation({ token, styles, partenaire = true }) 
       <div className={styles.freeBanner} style={{ borderColor: "#86efac" }}>
         <span className={styles.planBadge} style={{ background: "#dcfce7", color: "#15803d" }}><CheckCircle2 size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {t("ba.active")}</span>
         <span>
-          {t("ba.resume", { o: totalOffres, r: demandesRecues, t: demandesTraitees })}
+          {pluriel(t, "ba.offres", totalOffres)} · {pluriel(t, "ba.recues", demandesRecues)}, {pluriel(t, "ba.traitees", demandesTraitees)}
           {delaiMoyen != null ? t("ba.delai", { m: Math.round(delaiMoyen) }) : ""}.
         </span>
       </div>

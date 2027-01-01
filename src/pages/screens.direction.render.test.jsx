@@ -81,7 +81,7 @@ describe("Direction et activation", () => {
     } } } });
     renderPage(<BandeauActivation token="t" styles={{}} />, { route: "/vendor/dashboard" });
     expect(await screen.findByText(/Compte activé/)).toBeTruthy();
-    expect(screen.getByText(/0 offre\(s\) en ligne/i)).toBeTruthy();
+    expect(screen.getByText(/0 offre en ligne · 0 demande reçue, 0 traitée/i)).toBeTruthy();
   });
 
   it("un compte non partenaire (admin sur le tableau de bord) n'interroge pas l'activation", async () => {

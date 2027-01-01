@@ -5,7 +5,9 @@
 .gratuit { background: #1e293b; color: #b6c2d6; }
 
 .entete { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.titre { margin: 0; font-size: 1rem; font-weight: 800; color: #fff; }
+/* Double classe : dans Mon compte, « .section h2 » (Profile) l'emportait et
+   rendait le titre bleu foncé sur fond bleu foncé (relevé du 01/01/2027). */
+.carte .titre { margin: 0; font-size: 1rem; font-weight: 800; color: #fff; }
 .badge { background: rgba(255, 255, 255, .15); padding: 2px 12px; border-radius: 99px; font-size: .78rem; font-weight: 700; color: #fff; white-space: nowrap; }
 .espace { font-size: .78rem; color: #9fb0d4; }
 

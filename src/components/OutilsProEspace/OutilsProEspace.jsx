@@ -32,7 +32,7 @@ function SousVerrouFlotte({ children, discret = false }) {
   if (discret) return null;
   return (
     <VerrouPanneau planRequis={outils.planRequis("maFlotte")} titre={t("vrp.flotte.titre")} texte={t("vrp.flotte.texte")}
-      contenu={[t("vrp.flotte.c1"), t("vrp.flotte.c2"), t("vrp.flotte.c3"), t("vrp.flotte.c4"), t("vrp.flotte.c5"), t("vrp.flotte.c6")]} />
+      contenu={[t("vrp.flotte.c1"), t("vrp.flotte.c2"), t("vrp.flotte.c3"), t("vrp.flotte.c4"), t("vrp.flotte.c5")]} />
   );
 }
 
