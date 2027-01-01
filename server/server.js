@@ -812,6 +812,14 @@ async function runStartupMigrations() {
         }
       });
 
+      // Abonnements sur la facture mensuelle (exploitant, 01/01/2027) : la
+      // première commande, « confirmée » sans paiement reçu, passe sur la
+      // facture de janvier (accord de l'exploitant) ; formule gardée.
+      await runOnceMigration("abonnement-confirme-sans-paiement-2027-01-01", async () => {
+        const { reporterSurFactureMensuelle } = await import("./services/finance/facturationFormules.js");
+        await reporterSurFactureMensuelle(["VA-ABO-2027-ADB36BB4"]);
+      });
+
       // Quotas par palier appliqués depuis le 11/12/2026 : les partenaires déjà
       // au-delà gardent leurs annonces et en sont prévenus une fois, sur les
       // trois canaux (exploitant, 2026-12-14 : texte et destinataires validés).

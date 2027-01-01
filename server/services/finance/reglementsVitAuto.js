@@ -84,7 +84,7 @@ export async function chargerCible({ type, id, entree } = {}) {
       type, id: String(doc._id), entree: null, doc,
       partenaireId: String(doc.partner?._id || doc.partner),
       reference: doc.reference,
-      libelle: `Commissions ${MOIS[doc.month] || ""} ${doc.year}`.replace(/\s+/g, " ").trim(),
+      libelle: `Facture ${MOIS[doc.month] || ""} ${doc.year}`.replace(/\s+/g, " ").trim(),
       du: arrondi(doc.totalCommission, doc.devise), devise: doc.devise || "USD",
       echeance: doc.dueDate || null, statut: doc.status,
       ferme: ["paid", "cancelled"].includes(doc.status),
@@ -119,7 +119,7 @@ export async function chargerCible({ type, id, entree } = {}) {
     return {
       ...base, ligne,
       reference: ligne.reference || referenceCommande("abonnement", ligne),
-      libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}${ligne.dureeMois === 12 ? " — 12 mois" : ""}`,
+      libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}${ligne.dureeMois > 1 ? ` — ${ligne.dureeMois} mois` : ""}`,
       // Devise de la commande : MAD pour les prix officiels en dirhams
       // (2026-12-02), USD pour les commandes antérieures.
       devise: ligne.devise || "USD",
@@ -488,7 +488,7 @@ export async function reprendreHistorique() {
     const quand = inv.paidAt || inv.updatedAt || inv.createdAt;
     docs.push(base({
       cible: { type: "facture_commission", invoice: inv._id }, partenaire: inv.partner, reference: inv.reference,
-      libelle: `Commissions ${MOIS[inv.month] || ""} ${inv.year}`.replace(/\s+/g, " ").trim(), montantDu: du, deviseDu: devise,
+      libelle: `Facture ${MOIS[inv.month] || ""} ${inv.year}`.replace(/\s+/g, " ").trim(), montantDu: du, deviseDu: devise,
       montantConfirme: du, deviseConfirmee: devise, montantImpute: du, dateOperation: quand, verifieLe: quand,
     }));
   }
@@ -548,6 +548,9 @@ export async function appliquerReglements(cible, { actorId = null } = {}) {
     const { synchroniserRegistreFacture } = await import("./facturationCommissions.js");
     await synchroniserRegistreFacture(inv);
     if (inv.status === "paid" && avant !== "paid") {
+      // Formule suspendue par cette facture impayée : rétablie (01/01/2027).
+      const { retablirFormuleApresReglement } = await import("./facturationFormules.js");
+      await retablirFormuleApresReglement(inv).catch(nonBloquant("reglementsVitAuto"));
       inv.relances.push({ type: "paiement_confirme", envoyeeLe: new Date() });
       await inv.save();
       await notifierPartenaire(inv.partner, "Facture réglée", `Votre facture ${inv.reference} est entièrement réglée. Merci.`);
@@ -630,7 +633,7 @@ export async function sommesDuesDuPartenaire(userId) {
     const cible = { type: "facture_commission", id: String(inv._id), devise: inv.devise || "USD", du: arrondi(inv.totalCommission, inv.devise) };
     dues.push({
       type: cible.type, id: cible.id, entree: null, reference: inv.reference,
-      libelle: `Commissions ${MOIS[inv.month] || ""} ${inv.year}${inv.businessId?.companyName ? ` — ${inv.businessId.companyName}` : ""}`,
+      libelle: `Facture ${MOIS[inv.month] || ""} ${inv.year}${inv.businessId?.companyName ? ` — ${inv.businessId.companyName}` : ""}`,
       statut: inv.status, echeance: inv.dueDate || null, pdf: `/api/invoices/${inv._id}/pdf`,
       ...etatDepuis(cible, parCle.get(`f:${inv._id}`) || []),
     });
@@ -640,7 +643,7 @@ export async function sommesDuesDuPartenaire(userId) {
     const cible = { type: "abonnement", devise: ligne.devise || "USD", du: arrondi(ligne.amount, ligne.devise || "USD") };
     dues.push({
       type: "abonnement", id: String(sub._id), entree: String(ligne._id), reference: ligne.reference || referenceCommande("abonnement", ligne),
-      libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}${ligne.dureeMois === 12 ? " — 12 mois" : ""}`, statut: "pending", echeance: null,
+      libelle: `Abonnement ${LIBELLES_PLAN[ligne.planTier] || ligne.planTier}${ligne.dureeMois > 1 ? ` — ${ligne.dureeMois} mois` : ""}`, statut: "pending", echeance: null,
       ...etatDepuis(cible, parCle.get(`abonnement:${ligne._id}`) || []),
     });
   }
@@ -665,7 +668,15 @@ export async function sommesDuesDuPartenaire(userId) {
   }
 
   const ouvertes = dues.filter((d) => d.reste > 0 && !["paid", "disputed"].includes(d.statut));
+  // Formules et mises en avant commandées, pas encore facturées (01/01/2027) :
+  // le partenaire voit ce que sa prochaine facture reprendra. Rien à régler
+  // avant la facture — elles ne comptent pas dans le reste dû.
+  const { commandesAFacturer } = await import("./facturationFormules.js");
+  const aFacturer = (await commandesAFacturer({ partnerId: userId })).map((l) => ({
+    reference: l.reference, libelle: l.libelle, montant: l.commissionAmount, devise: l.currency, le: l.createdAt,
+  }));
   return {
+    aFacturer,
     coordonnees: coordonnees.renseignees ? coordonnees : { renseignees: false, contact: coordonnees.contact },
     dues,
     // Un total PAR DEVISE (28/12/2026) : additionner des DH et des € n'a pas

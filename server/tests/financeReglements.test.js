@@ -6,10 +6,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 // activé avant qu'un administrateur ait constaté le crédit.
 
 const { updatePricingSection } = await import("../controllers/businessConfigController.js");
-const { activatePlan, purchaseBoost, adminApprovePlanPayment } = await import("../controllers/subscriptionController.js");
+const { adminApprovePlanPayment } = await import("../controllers/subscriptionController.js");
 const { markInvoicePaid, changerStatutFacture, getAllInvoices } = await import("../controllers/invoiceController.js");
 const rc = await import("../controllers/reglementController.js");
-const { reprendreHistorique } = await import("../services/finance/reglementsVitAuto.js");
+const { reprendreHistorique, referenceCommande } = await import("../services/finance/reglementsVitAuto.js");
 const { relanceDue, traiterFactures } = await import("../services/finance/relancesFactures.js");
 const { default: PricingConfig } = await import("../models/PricingConfig.js");
 const { default: Invoice } = await import("../models/Invoice.js");
@@ -197,13 +197,28 @@ describe("Facture de commissions réglée par virement", () => {
   });
 });
 
-describe("Abonnement et mise en avant : activés seulement après confirmation du paiement", () => {
+// Commande passée AVANT le 01/01/2027 (virement préalable) : le circuit de
+// rapprochement reste en place pour les commandes encore en attente ; les
+// nouvelles commandes sont activées et facturées au mois (facturationFormules).
+async function ancienneCommande(partner, type = "abonnement", vehicule = null) {
+  const sub = (await Subscription.findOne({ vendor: partner._id })) || new Subscription({ vendor: partner._id });
+  if (type === "abonnement") {
+    sub.paymentHistory.push({ planTier: "business", amount: 199, devise: "MAD", method: "virement", paidAt: new Date(), status: "pending", dureeMois: 1 });
+  } else {
+    sub.boosts.push({ vehicle: vehicule, tier: "7d", isActive: false, montant: 50, devise: "MAD", paidAt: null, demandeeLe: new Date() });
+  }
+  const ligne = type === "abonnement" ? sub.paymentHistory.at(-1) : sub.boosts.at(-1);
+  ligne.reference = referenceCommande(type, ligne);
+  await sub.save();
+  return { reference: ligne.reference, montant: type === "abonnement" ? 199 : 50, devise: "MAD", id: String(sub._id), entree: String(ligne._id) };
+}
+
+describe("Commandes d'avant le 01/01/2027 : activées seulement après confirmation du virement", () => {
   it("abonnement : référence de commande, acompte confirmé sans activation, activation au solde", async () => {
     await publierCoordonnees();
     const partner = await createUser({ role: "partenaire" });
-    let res = await appeler(activatePlan, { user: partner, body: { planTier: "business", paymentMethod: "virement" } });
-    expect(res.statusCode).toBe(202);
-    const { commande } = res.body;
+    const commande = await ancienneCommande(partner);
+    let res;
     expect(commande.reference).toMatch(/^VA-ABO-\d{4}-[0-9A-F]{8}$/);
     expect(commande.montant).toBeGreaterThan(0);
     const cible = { type: "abonnement", id: commande.id, entree: commande.entree };
@@ -239,9 +254,8 @@ describe("Abonnement et mise en avant : activés seulement après confirmation d
     await publierCoordonnees();
     const partner = await createUser({ role: "partenaire" });
     const vehicule = await createVehicleDoc({ owner: partner._id });
-    let res = await appeler(purchaseBoost, { user: partner, body: { vehicleId: String(vehicule._id), tier: "7d", paymentMethod: "virement" } });
-    expect(res.statusCode).toBe(202);
-    const { commande } = res.body;
+    const commande = await ancienneCommande(partner, "boost", vehicule._id);
+    let res;
     expect(commande.reference).toMatch(/^VA-BST-/);
     const cible = { type: "boost", id: commande.id, entree: commande.entree };
 
@@ -264,7 +278,7 @@ describe("Abonnement et mise en avant : activés seulement après confirmation d
   it("vue du partenaire et synthèse des revenus propres", async () => {
     const partner = await createUser({ role: "partenaire" });
     await facture(partner, 50);
-    await appeler(activatePlan, { user: partner, body: { planTier: "business", paymentMethod: "virement" } });
+    await ancienneCommande(partner);
     let res = await appeler(rc.mesSommesDues, { user: partner });
     // Coordonnées non publiées : aucune donnée bancaire exposée.
     expect(res.body.coordonnees).toEqual({ renseignees: false, contact: null });
@@ -328,8 +342,7 @@ describe("Remboursement d'un virement reçu : enregistré à la main, jamais ex�
     expect((await rembourser(id, { montant: 1, referenceBancaire: "VR-4", motif: "Encore une fois" })).body.code).toBe("DEPASSE_LE_RECU");
 
     // Abonnement payé puis remboursé : reste actif, l'administrateur est averti.
-    res = await appeler(activatePlan, { user: partner, body: { planTier: "business", paymentMethod: "virement" } });
-    const { commande } = res.body;
+    const commande = await ancienneCommande(partner);
     res = await appeler(rc.adminSaisir, { user: admin, body: { cible: { type: "abonnement", id: commande.id, entree: commande.entree }, montantConfirme: commande.montant, referenceBancaire: "RLV-5", sourceRapprochement: "releve_bancaire" } });
     expect(res.body.active).toBe(true);
     res = await rembourser(res.body.reglement._id, { montant: commande.montant, montantDesimpute: commande.montant, referenceBancaire: "VR-5", motif: "Résiliation sous 14 jours" });

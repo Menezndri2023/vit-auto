@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { purchaseBoost, getMySubscription } from "../controllers/subscriptionController.js";
 import { PLAN_INCLUDED_BOOSTS, INCLUDED_BOOST_TIER, INCLUDED_BOOST_MARK } from "../constants/subscriptionPlans.js";
 import Subscription from "../models/Subscription.js";
+import CommissionLedger from "../models/CommissionLedger.js";
 import Vehicle from "../models/Vehicle.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
@@ -57,7 +58,7 @@ describe("Mises en avant incluses dans l'abonnement", () => {
     expect(v.boostLevel).toBeGreaterThan(0);
   });
 
-  it("épuise le quota du mois, puis repasse en demande payante", async () => {
+  it("épuise le quota du mois, puis repasse en commande payante (facturée au mois)", async () => {
     const partenaire = await abonne("individuel_plus");
     const quota = PLAN_INCLUDED_BOOSTS.individuel_plus;
 
@@ -69,9 +70,12 @@ describe("Mises en avant incluses dans l'abonnement", () => {
 
     const vDeTrop = await createVehicleDoc({ owner: partenaire._id });
     const res = await demanderBoost(partenaire, vDeTrop._id);
-    expect(res.statusCode, "quota épuisé ⇒ demande payante").toBe(202);
+    // Depuis le 01/01/2027 : active tout de suite, montant sur la facture mensuelle.
+    expect(res.statusCode).toBe(201);
     const sub = await Subscription.findOne({ vendor: partenaire._id }).lean();
-    expect(sub.boosts.at(-1).isActive).toBe(false);
+    expect(sub.boosts.at(-1).montant, "quota épuisé ⇒ payante").toBeGreaterThan(0);
+    expect(sub.boosts.at(-1).facturation).toBe("facture_mensuelle");
+    expect(await CommissionLedger.countDocuments({ partnerId: partenaire._id, transactionType: "boost" })).toBe(1);
   });
 
   it("un boost ACHETÉ n'entame jamais le quota inclus", async () => {
@@ -95,7 +99,9 @@ describe("Mises en avant incluses dans l'abonnement", () => {
 
     const res = await demanderBoost(partenaire, vehicule._id);
 
-    expect(res.statusCode, "sans abonnement, la demande reste payante").toBe(202);
+    expect(res.statusCode).toBe(201);
+    const sub = await Subscription.findOne({ vendor: partenaire._id }).lean();
+    expect(sub.boosts.at(-1).montant, "sans abonnement, la mise en avant reste payante").toBeGreaterThan(0);
   });
 
   it("un abonnement EXPIRÉ ne donne plus de quota", async () => {
@@ -107,7 +113,9 @@ describe("Mises en avant incluses dans l'abonnement", () => {
     const vehicule = await createVehicleDoc({ owner: partenaire._id });
 
     const res = await demanderBoost(partenaire, vehicule._id);
-    expect(res.statusCode).toBe(202);
+    expect(res.statusCode).toBe(201);
+    const sub = await Subscription.findOne({ vendor: partenaire._id }).lean();
+    expect(sub.boosts.at(-1).montant, "abonnement expiré ⇒ payante").toBeGreaterThan(0);
   });
 
   it("expose le quota restant au partenaire", async () => {

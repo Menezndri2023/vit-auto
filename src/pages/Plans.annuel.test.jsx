@@ -27,5 +27,22 @@ describe("Page Tarifs — annuel et rentabilité", () => {
     expect(carte.textContent).toMatch(/facturé en une fois/);
     // 1 990 ÷ 12 ≈ 165,83 DH/mois ÷ 5 % → arrondi à la dizaine supérieure : 3 320 DH.
     expect(screen.getByTestId("rentable-business").textContent.replace(/\D/g, "")).toMatch(/3320/);
+    expect(screen.getByRole("radio", { name: /Annuel/ }).textContent).toMatch(/2 mois offerts/);
+  });
+
+  // Durées 1, 6, 12 mois (exploitant, 01/01/2027) : 6 mois au prix de 5 ;
+  // la formule s'active à la commande, facturée au mois (aucun paiement avant).
+  it("6 mois : 5 mois facturés, « 1 mois offert », et la facturation au mois annoncée", async () => {
+    simulerApi();
+    renderPage(<Plans />, { route: "/plans", path: "/plans" });
+    await screen.findByTestId("rentable-business", {}, { timeout: 5000 });
+    expect(screen.getByText(/aucun paiement à l'avance/)).toBeInTheDocument();
+
+    const six = screen.getByRole("radio", { name: /6 mois/ });
+    expect(six.textContent).toMatch(/1 mois offert/);
+    fireEvent.click(six);
+    const carte = screen.getByTestId("rentable-business").closest("[class*=planCard]");
+    expect(carte.textContent.replace(/\D/g, "")).toMatch(/995/);
+    expect(carte.textContent).toMatch(/\/6 mois/);
   });
 });

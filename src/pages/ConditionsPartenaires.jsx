@@ -61,7 +61,7 @@ export default function ConditionsPartenaires() {
           Conditions Générales Partenaires
         </h1>
         <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: "0.85rem" }}>
-          En vigueur depuis le 1er Janvier 2026 · mise à jour le 30 décembre 2026 · VIT AUTO · vit-auto.com
+          En vigueur depuis le 1er Janvier 2026 · mise à jour le 1er janvier 2027 · VIT AUTO · vit-auto.com
         </p>
       </div>
 
@@ -194,6 +194,7 @@ export default function ConditionsPartenaires() {
           <Li><strong>Clients apportés :</strong> un client qui a fait une demande à un partenaire par VIT AUTO lui reste rattaché pendant 12 mois à compter de sa dernière demande. Une transaction conclue avec ce client hors de la plateforme pendant cette période, dès lors qu'elle est établie, donne lieu à la commission applicable au service concerné.</Li>
           <Li><strong>Messagerie :</strong> avant la confirmation d'une réservation, les coordonnées (téléphone, e-mail, liens de messagerie) sont masquées.</Li>
           <Li><strong>Factures impayées :</strong> une facture de commissions en retard de plus de 15 jours retire les annonces du partenaire des sélections mises en avant ; au-delà, VIT AUTO peut, après en avoir informé le partenaire, suspendre les nouvelles réservations jusqu'au règlement (les annonces restent visibles).</Li>
+          <Li><strong>Formules et mises en avant :</strong> les formules Pro et Premium (1, 6 ou 12 mois) et les mises en avant payantes sont actives dès la commande, sans paiement préalable ; leur montant figure sur la facture mensuelle de VIT AUTO, avec les commissions du mois. Une formule s'arrête à sa date de fin si le partenaire ne la renouvelle pas. Une facture impayée 15 jours après son échéance suspend la formule payée (le compte revient aux droits de l'Espace Gratuit, rien n'est supprimé) ; son règlement la rétablit jusqu'à sa date de fin.</Li>
         </ul>
       </Art>
 

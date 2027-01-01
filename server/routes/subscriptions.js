@@ -11,6 +11,7 @@ import {
   getPartnerInsights,
   exportPartnerInsights,
   adminGrantTrial,
+  getCommandesFacturees, adminAnnulerCommande,
 } from "../controllers/subscriptionController.js";
 import { authenticate as protect, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
@@ -40,6 +41,8 @@ router.post("/boost",         protect, purchaseBoost);
 // Essai gratuit : un acte commercial, pas un encaissement — même portée
 // "finance" que les autres décisions d'abonnement.
 router.post("/admin/:vendorId/trial",                           protect, authorizeAdmin, requireAdminScope("finance"), validateObjectId("vendorId"), adminGrantTrial);
+router.get("/admin/facturees",                                  protect, authorizeAdmin, requireAdminScope("finance"), getCommandesFacturees);
+router.patch("/admin/commandes/:ledgerId/annuler",              protect, authorizeAdmin, requireAdminScope("finance"), validateObjectId("ledgerId"), adminAnnulerCommande);
 router.get("/admin/pending",                                    protect, authorizeAdmin, requireAdminScope("finance"), getPendingSubscriptionRequests);
 router.patch("/admin/:subscriptionId/plan/:paymentId/approve",  protect, authorizeAdmin, requireAdminScope("finance"), validateObjectId("subscriptionId", "paymentId"), adminApprovePlanPayment);
 router.patch("/admin/:subscriptionId/plan/:paymentId/reject",   protect, authorizeAdmin, requireAdminScope("finance"), validateObjectId("subscriptionId", "paymentId"), adminRejectPlanPayment);

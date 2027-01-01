@@ -1,6 +1,10 @@
 import logger from "../utils/logger.js";
 import Subscription from "../models/Subscription.js";
-import { includedBoosts, INCLUDED_BOOST_TIER, INCLUDED_BOOST_MARK } from "../constants/subscriptionPlans.js";
+import { includedBoosts, INCLUDED_BOOST_TIER, INCLUDED_BOOST_MARK, DUREES_ABONNEMENT, moisFactures } from "../constants/subscriptionPlans.js";
+import {
+  inscrireAuRegistre, commandesAFacturer, suspendueImpaye,
+  libelleAbonnement, libelleMiseEnAvant, moisDeFacturation, echeanceDeFacturation,
+} from "../services/finance/facturationFormules.js";
 import { rangDeClassement, fondateurActif } from "../services/fondateur.js";
 import { LIBELLE_PLAN } from "../constants/planFeatures.js";
 import { PAYMENTS_ENABLED, PAYMENTS_DISABLED_MESSAGE } from "../config/featureFlags.js";
@@ -35,7 +39,8 @@ import { deviseDesPrix } from "../utils/prixAnnonce.js";
 
 // Tarif annuel : mois facturés pour 12 mois d'abonnement (« 2 mois offerts »,
 // exploitant 2026-12-17). Même valeur côté site : src/constants/planFeatures.js.
-export const MOIS_FACTURES_PAR_AN = 10;
+// Table complète des durées (1, 6, 12 mois) : constants/subscriptionPlans.js.
+export const MOIS_FACTURES_PAR_AN = moisFactures(12);
 
 // Formules en vente (2026-12-11) : Pro (`business`) et Premium (`exportateur`).
 // `individuel_plus` (ancien Essentiel) n'est plus vendu ni offert à l'essai ;
@@ -115,19 +120,26 @@ export const getMesOutils = async (req, res) => {
   }
 };
 
-// Demande d'activation d'un plan payant — aucun prestataire de paiement récurrent
-// réel n'étant branché à ce jour, on n'active PAS le plan automatiquement : la
-// demande est enregistrée "pending" et un admin doit confirmer la réception
-// réelle du paiement (même mécanisme que createPayment/booking).
+// Commande d'une formule payante (01/01/2027, exploitant) : la formule est
+// ACTIVÉE tout de suite et son montant inscrit au registre, pour la facture
+// mensuelle du mois (commissions + formules + mises en avant, une facture par
+// devise). Plus de virement préalable : aucun moyen de paiement n'est branché
+// et l'attente faisait perdre des partenaires. L'administration est prévenue
+// et peut annuler tant que la commande n'est pas facturée.
 // Fenêtre anti-double-clic des commandes payantes (28/12/2026).
 const DELAI_DOUBLON_MS = 10 * 60 * 1000;
 
 export const activatePlan = async (req, res) => {
   try {
     const { planTier, paymentMethod, promoCode } = req.body;
-    // Tarif annuel (2026-12-17) : 12 mois pour le prix de MOIS_FACTURES_PAR_AN,
-    // toujours dans la devise et la grille du pays (aucune conversion).
-    const annuel = req.body?.periodicite === "annuel";
+    // Durée : 1, 6 ou 12 mois (01/01/2027) — 6 mois au prix de 5, 12 au prix de
+    // 10, toujours dans la devise et la grille du pays (aucune conversion).
+    // « periodicite: annuel » (ancien écran) vaut 12 mois.
+    const dureeMois = req.body?.dureeMois != null ? Number(req.body.dureeMois)
+      : req.body?.periodicite === "annuel" ? 12 : 1;
+    if (!DUREES_ABONNEMENT.includes(dureeMois)) {
+      return res.status(400).json({ message: "Durée invalide : 1, 6 ou 12 mois." });
+    }
 
     // Seul un moyen qui PRÉLÈVE de l'argent dépend d'une passerelle branchée.
     // Une demande au support n'en prélève aucun : elle doit rester possible,
@@ -159,7 +171,7 @@ export const activatePlan = async (req, res) => {
     let montant, campaign;
     try {
       // La remise est un pourcentage : elle s'applique à l'identique dans la devise de la commande.
-      const base = annuel ? offre.montant * MOIS_FACTURES_PAR_AN : offre.montant;
+      const base = offre.montant * moisFactures(dureeMois);
       ({ montant, campaign } = await applyDiscountCode(promoCode, "subscriptions", base, devise));
     } catch (err) {
       return res.status(400).json({ message: err.message });
@@ -168,63 +180,76 @@ export const activatePlan = async (req, res) => {
     let sub = await Subscription.findOne({ vendor: req.user.id });
     if (!sub) sub = new Subscription({ vendor: req.user.id });
 
-    // Double clic (28/12/2026) : la même commande, encore en attente, passée il
-    // y a moins de 10 minutes est renvoyée telle quelle — en production, quatre
-    // commandes identiques étaient nées en quelques secondes (et autant
-    // d'alertes à l'administration).
-    const recente = (sub.paymentHistory || []).find((h) => h.status === "pending" && h.planTier === planTier
-      && (h.dureeMois || 1) === (annuel ? 12 : 1) && h.amount === montant && h.devise === devise
+    // Formule suspendue pour facture impayée : pas de nouvelle commande avant
+    // le règlement (la facture en cause la rétablira d'elle-même).
+    if (suspendueImpaye(sub)) {
+      const ref = sub.planDetails.suspendueImpaye.reference;
+      return res.status(409).json({
+        message: `Votre formule est suspendue pour la facture ${ref || "impayée"} : réglez-la depuis Tableau de bord › Finances, votre formule redeviendra active aussitôt.`,
+        code: "FACTURE_IMPAYEE",
+      });
+    }
+
+    // Double clic (28/12/2026) : la même commande passée il y a moins de
+    // 10 minutes est renvoyée telle quelle — en production, quatre commandes
+    // identiques étaient nées en quelques secondes.
+    const recente = (sub.paymentHistory || []).find((h) => ["pending", "facture"].includes(h.status) && h.planTier === planTier
+      && (h.dureeMois || 1) === dureeMois && h.amount === montant && h.devise === devise
       && h.paidAt && Date.now() - new Date(h.paidAt).getTime() < DELAI_DOUBLON_MS);
     if (recente && !sub.isNew) {
-      return res.status(202).json({
-        message: montant > 0
-          ? `Commande déjà enregistrée (référence ${recente.reference}, ${formaterMontant(montant, devise)}). Réglez-la par virement depuis Tableau de bord › Finances, en indiquant cette référence.`
-          : "Demande déjà envoyée au support.",
-        commande: { reference: recente.reference, montant, devise, type: "abonnement", id: String(sub._id), entree: String(recente._id) },
+      return res.status(200).json({
+        message: `Commande déjà enregistrée (référence ${recente.reference}) : votre formule ${LIBELLE_PLAN[planTier] || planTier} est active.`,
+        commande: { reference: recente.reference, montant, devise, type: "abonnement", id: String(sub._id), entree: String(recente._id), facturation: recente.facturation },
         subscription: sub,
         dejaEnregistree: true,
       });
     }
 
-    const period = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+    const maintenant = new Date();
+    const period = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, "0")}`;
     sub.paymentHistory.push({
       planTier,
       amount: montant,
       devise,
-      method: paymentMethod || (PAYMENTS_ENABLED ? "card" : "support"),
-      paidAt: new Date(),
+      method: paymentMethod || "facture_mensuelle",
+      paidAt: maintenant,
       status: "pending",
       period,
       promoCode: campaign?.code || null,
-      dureeMois: annuel ? 12 : 1,
+      dureeMois,
+      facturation: "facture_mensuelle",
     });
-    // Référence de paiement de la commande, à porter dans le libellé du
-    // virement (référentiel financier v1.0, §4.3).
     const commande = sub.paymentHistory[sub.paymentHistory.length - 1];
     commande.reference = referenceCommande("abonnement", commande);
-
-    // Le code n'est décompté qu'à la confirmation admin d'un paiement
-    // réellement reçu (adminApprovePlanPayment) — jamais ici, une simple
-    // demande "pending" ne doit jamais consommer une utilisation limitée.
     await sub.save();
 
-    // Sans cette notification, la demande dormait dans un onglet que personne
-    // n'ouvre : le partenaire attendait une activation que l'administration
-    // ignorait avoir à faire. Non bloquante — une notification manquée ne doit
-    // pas faire échouer une demande déjà enregistrée.
+    // Activation immédiate par le point d'entrée unique (mêmes durées, même
+    // prolongation d'une formule en cours, même décompte du code promo) ;
+    // la ligne passe à « facture » et non « completed » : rien n'est payé.
+    const r = await activerPlanPaye(sub, commande, { statutFinal: "facture" });
+    if (!r.ok) return res.status(409).json({ message: r.message });
+    const actif = r.subscription;
+    const libelle = libelleAbonnement(planTier, dureeMois);
+    await inscrireAuRegistre({
+      partnerId: actif.vendor, type: "subscription", entreeId: commande._id, montant, devise,
+      reference: commande.reference, libelle, date: maintenant,
+    });
+
+    const fin = actif.planDetails.endDate.toLocaleDateString("fr-FR");
+    const mois = moisDeFacturation(maintenant);
     await notifyAdmins(
       "dossier_admin",
-      "💳 Demande d'abonnement partenaire",
-      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} demande le plan « ${LIBELLE_PLAN[planTier] || planTier} »${annuel ? " à l'année (12 mois)" : ""} (${formaterMontant(montant, devise)}). À confirmer dans Finance › Paiements.`.trim(),
+      "Nouvel abonnement partenaire",
+      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} a souscrit ${libelle} (${formaterMontant(montant, devise)}), actif jusqu'au ${fin}. Montant inscrit sur sa facture de ${mois}. Annulable dans Finance › Paiements tant qu'il n'est pas facturé.`.trim(),
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
-    res.status(202).json({
+    res.status(201).json({
       message: montant > 0
-        ? `Commande enregistrée (référence ${commande.reference}, ${formaterMontant(montant, devise)}). Réglez-la par virement depuis Tableau de bord › Finances, en indiquant cette référence : le plan s'active dès que l'équipe a constaté la réception.`
-        : "Demande envoyée au support. Un administrateur activera votre plan.",
-      commande: { reference: commande.reference, montant, devise, type: "abonnement", id: String(sub._id), entree: String(commande._id) },
-      subscription: sub,
+        ? `Votre formule ${LIBELLE_PLAN[planTier] || planTier} est active jusqu'au ${fin}. Le montant (${formaterMontant(montant, devise)}) figurera sur votre facture de ${mois}, à régler avant le ${echeanceDeFacturation(maintenant).toLocaleDateString("fr-FR")}.`
+        : `Votre formule ${LIBELLE_PLAN[planTier] || planTier} est active jusqu'au ${fin}.`,
+      commande: { reference: commande.reference, montant, devise, type: "abonnement", id: String(actif._id), entree: String(commande._id), facturation: "facture_mensuelle", moisFacture: mois },
+      subscription: actif,
     });
   } catch (err) {
     res.status(500).json({ message: "Erreur activation du plan.", error: err.message });
@@ -326,52 +351,69 @@ export const purchaseBoost = async (req, res) => {
       });
     }
 
-    // Double clic : même mise en avant, encore en attente, demandée il y a
-    // moins de 10 minutes → la commande existante est renvoyée.
-    const recente = (sub.boosts || []).find((b) => !b.isActive && !b.paidAt && String(b.vehicle) === String(vehicleId)
+    if (suspendueImpaye(sub)) {
+      return res.status(409).json({
+        message: `Votre formule est suspendue pour la facture ${sub.planDetails.suspendueImpaye.reference || "impayée"} : réglez-la depuis Tableau de bord › Finances avant de commander une mise en avant.`,
+        code: "FACTURE_IMPAYEE",
+      });
+    }
+
+    // Double clic : même mise en avant demandée il y a moins de 10 minutes →
+    // la commande existante est renvoyée.
+    const recente = (sub.boosts || []).find((b) => String(b.vehicle) === String(vehicleId)
       && b.tier === tier && b.montant === montant && b.devise === devise
       && b.demandeeLe && Date.now() - new Date(b.demandeeLe).getTime() < DELAI_DOUBLON_MS);
     if (recente) {
-      return res.status(202).json({
-        message: `Commande déjà enregistrée (référence ${recente.reference}, ${formaterMontant(montant, devise)}). Réglez-la par virement depuis Tableau de bord › Finances.`,
-        commande: { reference: recente.reference, montant, devise, type: "boost", id: String(sub._id), entree: String(recente._id) },
+      return res.status(200).json({
+        message: `Commande déjà enregistrée (référence ${recente.reference}).`,
+        commande: { reference: recente.reference, montant, devise, type: "boost", id: String(sub._id), entree: String(recente._id), facturation: recente.facturation },
         includedBoosts: quota,
         subscription: sub,
         dejaEnregistree: true,
       });
     }
 
+    // Mise en avant payante (01/01/2027) : active tout de suite, facturée sur
+    // la facture mensuelle — même décision que les formules.
+    const maintenant = new Date();
     sub.boosts.push({
       vehicle: vehicleId,
       tier,
-      isActive: false, // activé par un admin après confirmation du paiement
+      isActive: false,
       montant,
       devise,
       paidAt: null,
       promoCode: campaign?.code || null,
-      demandeeLe: new Date(),
+      demandeeLe: maintenant,
+      facturation: "facture_mensuelle",
     });
     const commande = sub.boosts[sub.boosts.length - 1];
     commande.reference = referenceCommande("boost", commande);
-
-    // Le code n'est décompté qu'à la confirmation admin (adminApproveBoost) —
-    // jamais ici (voir activatePlan ci-dessus pour la même correction).
     await sub.save();
 
+    const r = await activerBoostPaye(sub, commande, { facture: true });
+    if (!r.ok) return res.status(409).json({ message: r.message });
+    const libelle = libelleMiseEnAvant(tier);
+    await inscrireAuRegistre({
+      partnerId: sub.vendor, type: "boost", entreeId: commande._id, montant, devise,
+      reference: commande.reference, libelle, date: maintenant,
+    });
+    const mois = moisDeFacturation(maintenant);
     await notifyAdmins(
       "system",
-      "⭐ Demande de mise en avant",
-      `${req.user.firstName || "Un partenaire"} demande une mise en avant « ${tier} » (${formaterMontant(montant, devise)}). À confirmer dans Finance › Paiements.`,
+      "Mise en avant commandée",
+      `${req.user.firstName || "Un partenaire"} a commandé une ${libelle.toLowerCase()} (${formaterMontant(montant, devise)}), active tout de suite. Montant inscrit sur sa facture de ${mois}.`,
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
-    res.status(202).json({
+    const boostActif = r.subscription.boosts.id(commande._id);
+    res.status(201).json({
       message: montant > 0
-        ? `Commande enregistrée (référence ${commande.reference}, ${formaterMontant(montant, devise)}). Réglez-la par virement depuis Tableau de bord › Finances : la mise en avant démarre dès que l'équipe a constaté la réception.`
-        : "Demande envoyée au support. Un administrateur activera votre mise en avant.",
-      commande: { reference: commande.reference, montant, devise, type: "boost", id: String(sub._id), entree: String(commande._id) },
+        ? `Mise en avant active jusqu'au ${boostActif.endDate.toLocaleDateString("fr-FR")}. Le montant (${formaterMontant(montant, devise)}) figurera sur votre facture de ${mois}.`
+        : `Mise en avant active jusqu'au ${boostActif.endDate.toLocaleDateString("fr-FR")}.`,
+      commande: { reference: commande.reference, montant, devise, type: "boost", id: String(sub._id), entree: String(commande._id), facturation: "facture_mensuelle", moisFacture: mois },
       includedBoosts: quota,
-      subscription: sub,
+      subscription: r.subscription,
     });
   } catch (err) {
     res.status(500).json({ message: "Erreur boost.", error: err.message });
@@ -620,10 +662,12 @@ async function syncOwnerPlanOnVehicles(vendorId, plan, endDate) {
 // mêmes durées, mêmes effets, mêmes codes promo, quel que soit le chemin.
 // Le passage « pending → completed » est atomique : deux confirmations
 // simultanées n'activent jamais deux fois (ni ne décomptent deux fois un code).
-export async function activerPlanPaye(subDoc, entryDoc) {
+// `statutFinal` : « completed » (paiement reçu — ancien circuit du virement)
+// ou « facture » (commande facturée sur la facture mensuelle, 01/01/2027).
+export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "completed" } = {}) {
   const bascule = await Subscription.updateOne(
     { _id: subDoc._id, paymentHistory: { $elemMatch: { _id: entryDoc._id, status: "pending" } } },
-    { $set: { "paymentHistory.$.status": "completed" } }
+    { $set: { "paymentHistory.$.status": statutFinal } }
   );
   if (!bascule.modifiedCount) return { ok: false, message: "Ce paiement n'est plus en attente." };
 
@@ -640,7 +684,7 @@ export async function activerPlanPaye(subDoc, entryDoc) {
     && finEnCours && finEnCours > maintenant;
   const startDate = prolonge && sub.planDetails.startDate ? new Date(sub.planDetails.startDate) : maintenant;
   const endDate   = new Date(prolonge ? finEnCours : maintenant);
-  endDate.setMonth(endDate.getMonth() + (entry.dureeMois === 12 ? 12 : 1));
+  endDate.setMonth(endDate.getMonth() + (DUREES_ABONNEMENT.includes(entry.dureeMois) ? entry.dureeMois : 1));
   sub.plan = entry.planTier;
   const devise = entry.devise || "USD";
   sub.planDetails = { startDate, endDate, isActive: true, montant: entry.amount, devise, isTrial: false };
@@ -679,13 +723,15 @@ export async function activerPlanPaye(subDoc, entryDoc) {
 // ── Activation d'une mise en avant dont le paiement est confirmé ────────────
 // Même principe : partagée par la confirmation manuelle et le rapprochement ;
 // la durée part de CETTE activation, jamais de la commande.
-export async function activerBoostPaye(subDoc, boostDoc) {
+// `facture` (01/01/2027) : commande facturée sur la facture mensuelle —
+// activée sans date de paiement (rien n'est encore payé).
+export async function activerBoostPaye(subDoc, boostDoc, { facture = false } = {}) {
   const startDate = new Date();
   const durationMs = BOOST_DURATION_MS[boostDoc.tier] ?? BOOST_DURATION_MS["30d"];
   const endDate = new Date(startDate.getTime() + durationMs);
   const bascule = await Subscription.updateOne(
     { _id: subDoc._id, boosts: { $elemMatch: { _id: boostDoc._id, isActive: { $ne: true }, paidAt: null } } },
-    { $set: { "boosts.$.isActive": true, "boosts.$.startDate": startDate, "boosts.$.endDate": endDate, "boosts.$.paidAt": startDate } }
+    { $set: { "boosts.$.isActive": true, "boosts.$.startDate": startDate, "boosts.$.endDate": endDate, "boosts.$.paidAt": facture ? null : startDate } }
   );
   if (!bascule.modifiedCount) return { ok: false, message: "Ce boost est déjà actif." };
   const sub = await Subscription.findById(subDoc._id);
@@ -814,5 +860,102 @@ export const adminApproveBoost = async (req, res) => {
     return await confirmerSansReference(req, res, "boost", subscriptionId, boostId);
   } catch (err) {
     res.status(500).json({ message: "Erreur confirmation boost.", error: err.message });
+  }
+};
+
+// ── ADMIN : commandes facturées du mois (01/01/2027) ─────────────────────────
+// Formules et mises en avant activées à la commande, inscrites au registre et
+// pas encore reprises sur une facture : c'est tant qu'elles sont ici que
+// l'administration peut les annuler.
+export const getCommandesFacturees = async (_req, res) => {
+  try {
+    const lignes = await commandesAFacturer();
+    const ids = [...new Set(lignes.map((l) => String(l.partnerId)))];
+    const partenaires = new Map((await User.find({ _id: { $in: ids } }).select("firstName lastName email").lean())
+      .map((u) => [String(u._id), u]));
+    res.json({
+      commandes: lignes.map((l) => ({
+        id: l._id,
+        type: l.transactionType === "subscription" ? "abonnement" : "boost",
+        reference: l.reference,
+        libelle: l.libelle,
+        montant: l.commissionAmount,
+        devise: l.currency,
+        le: l.createdAt,
+        partenaire: partenaires.get(String(l.partnerId)) || null,
+      })),
+    });
+  } catch (err) {
+    logger.error("getCommandesFacturees:", err);
+    res.status(500).json({ message: "Erreur récupération des commandes facturées." });
+  }
+};
+
+// ── ADMIN : annule une commande pas encore facturée ─────────────────────────
+// Formule : retirée (ou, pour un renouvellement, la période ajoutée retirée) ;
+// mise en avant : arrêtée. La ligne du registre passe à « annulée » : elle ne
+// sera jamais facturée. Une commande déjà sur une facture se traite sur la
+// facture (contester / annuler), jamais ici.
+export const adminAnnulerCommande = async (req, res) => {
+  try {
+    const motif = String(req.body?.motif || "").trim();
+    if (motif.length < 5) return res.status(400).json({ message: "Le motif est obligatoire (5 caractères au moins)." });
+    const CommissionLedger = (await import("../models/CommissionLedger.js")).default;
+    const ligne = await CommissionLedger.findById(req.params.ledgerId);
+    if (!ligne || !["subscription", "boost"].includes(ligne.transactionType)) return res.status(404).json({ message: "Commande introuvable." });
+    if (ligne.invoice) return res.status(409).json({ message: "Cette commande figure déjà sur une facture : contestez ou annulez la facture (Finance › Factures)." });
+    if (ligne.status !== "pending") return res.status(409).json({ message: "Cette commande est déjà annulée." });
+
+    const sub = await Subscription.findOne({ vendor: ligne.partnerId });
+    if (!sub) return res.status(404).json({ message: "Abonnement introuvable." });
+    const maintenant = new Date();
+
+    if (ligne.transactionType === "subscription") {
+      const entree = sub.paymentHistory.id(ligne.transactionId);
+      if (!entree) return res.status(404).json({ message: "Commande d'abonnement introuvable." });
+      entree.status = "annule";
+      // Cette commande est-elle celle qui porte la période en cours ?
+      const dernieres = sub.paymentHistory.filter((h) => h.status === "facture" || h.status === "completed" || h === entree);
+      const enCours = dernieres[dernieres.length - 1] === entree && sub.plan === entree.planTier;
+      if (enCours && sub.planDetails?.endDate) {
+        const fin = new Date(sub.planDetails.endDate);
+        fin.setMonth(fin.getMonth() - (entree.dureeMois || 1));
+        // Renouvellement : la période précédente reste acquise jusqu'à son terme.
+        const prolongation = sub.planDetails.startDate && new Date(sub.planDetails.startDate) < new Date(entree.paidAt || maintenant).getTime() - 60 * 1000;
+        if (prolongation && fin > maintenant) {
+          sub.planDetails.endDate = fin;
+        } else {
+          sub.planDetails.isActive = false;
+          sub.planDetails.endDate = maintenant;
+        }
+      }
+    } else {
+      const boost = sub.boosts.id(ligne.transactionId);
+      if (!boost) return res.status(404).json({ message: "Commande de mise en avant introuvable." });
+      boost.isActive = false;
+      boost.endDate = maintenant;
+      if (boost.vehicle) {
+        await Vehicle.updateOne({ _id: boost.vehicle, sponsoredUntil: { $gt: maintenant } }, { $set: { sponsoredUntil: null, boostLevel: 0 } });
+      }
+    }
+    await sub.save();
+    ligne.status = "cancelled";
+    ligne.notes = `Annulée par l'administration : ${motif.slice(0, 300)}`;
+    ligne.updatedAt = maintenant;
+    await ligne.save();
+    if (ligne.transactionType === "subscription") await syncOwnerPlanOnVehicles(sub.vendor, sub.planDetails?.isActive ? sub.plan : "free", sub.planDetails?.endDate);
+
+    const { logAction } = await import("../middleware/auditLog.js");
+    await logAction(req, "commande_facturee.annulee", "CommissionLedger", ligne._id, { reference: ligne.reference, motif });
+    await Notification.create({
+      user: sub.vendor, type: "system",
+      titre: `Commande ${ligne.reference} annulée`,
+      message: `${ligne.libelle || "Votre commande"} est annulée et ne vous sera pas facturée : ${motif}`,
+      lien: "/profile?onglet=formule",
+    }).catch((err) => logger.error("notification annulation commande (non bloquant) :", err.message));
+    res.json({ message: "Commande annulée : elle ne sera pas facturée.", subscription: sub });
+  } catch (err) {
+    logger.error("adminAnnulerCommande:", err);
+    res.status(500).json({ message: "Erreur annulation de la commande." });
   }
 };

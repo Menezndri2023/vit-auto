@@ -245,3 +245,7 @@ export const GRATUIT_PAR_SECTEUR = {
 // (« 2 mois offerts »). Même valeur côté serveur :
 // server/controllers/subscriptionController.js (MOIS_FACTURES_PAR_AN).
 export const MOIS_FACTURES_PAR_AN = 10;
+// Durées proposées (exploitant, 01/01/2027) : 1, 6 ou 12 mois — 6 mois au prix
+// de 5, 12 au prix de 10. Miroir de server/constants/subscriptionPlans.js.
+export const DUREES_ABONNEMENT = [1, 6, 12];
+export const MOIS_FACTURES = { 1: 1, 6: 5, 12: MOIS_FACTURES_PAR_AN };

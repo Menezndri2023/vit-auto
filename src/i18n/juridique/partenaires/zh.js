@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "🤝",
   badge: "合作伙伴条款",
   titre: "合作伙伴通用条款",
-  sousTitre: "自 2026 年 1 月 1 日起生效 · 2026 年 12 月 30 日更新 · VIT AUTO · vit-auto.com",
+  sousTitre: "自 2026 年 1 月 1 日起生效 · 2027 年 1 月 1 日更新 · VIT AUTO · vit-auto.com",
   intro: `本合作伙伴通用条款（“合作伙伴条款”）规范 **VIT AUTO**（由 **${COMPANY_LEGAL}** 发布的平台，注册资本 ${COMPANY.capital}，商业登记号 ${COMPANY.rc}（卡萨布兰卡），ICE ${COMPANY.ice}，注册地址 ${COMPANY_ADDRESS}，以下简称“VIT AUTO”）与希望通过 *vit-auto.com* 平台发布车辆或提供服务的任何自然人或法人之间的关系。创建合作伙伴账户，即表示您完全接受本合作伙伴条款。`,
   sections: [
     { n: "1", titre: "定义", blocs: [
@@ -82,6 +82,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
         "**带来的客户：**通过 VIT AUTO 向合作伙伴提出请求的客户，自其最后一次请求起 12 个月内仍与该合作伙伴关联。在此期间与该客户在平台外达成的交易，一经查实，须支付相关服务适用的佣金。",
         "**消息：**预订确认前，联系方式（电话、电子邮箱、即时通讯链接）会被隐藏。",
         "**未付发票：**佣金发票逾期超过 15 天，合作伙伴的广告将从推荐精选中移除；此后，VIT AUTO 在通知合作伙伴后，可暂停新的预订直至付款（广告仍可见）。",
+        "**套餐与推广：**Pro 和 Premium 套餐（1、6 或 12 个月）及付费推广在下单后立即生效，无需预付；其费用与当月佣金一同列入 VIT AUTO 的月度账单。合作伙伴未续订时，套餐在到期日终止。账单在到期日后 15 天仍未支付的，付费套餐将被暂停（账户恢复为免费空间的权益，不删除任何内容）；付清账单后，套餐恢复至其到期日。",
       ] },
     ] },
     { n: "6", titre: "创始合作伙伴计划", blocs: [

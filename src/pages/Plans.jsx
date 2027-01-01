@@ -8,7 +8,8 @@ import { useI18n } from "../context/I18nContext";
 import { PAYMENTS_ENABLED_FALLBACK } from "../config/featureFlags";
 import { achatsNumeriquesPermis, MESSAGE_ACHAT_HORS_APP } from "../utils/achatsNumeriques";
 import { PLAN_INCLUDED_BOOSTS } from "../constants/subscriptionPlans";
-import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, PLACES_VITRINE_PAR_PLAN, LIBELLE_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, FIN_IMMUNITE_QUOTAS, OUTILS_PAR_SECTEUR, SOCLE_GRATUIT, GRATUIT_PAR_SECTEUR, MOIS_FACTURES_PAR_AN } from "../constants/planFeatures";
+import { pluriel } from "../utils/localeLangue";
+import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, PLACES_VITRINE_PAR_PLAN, LIBELLE_PLAN, PLAN_SECTEURS, PLAN_QUOTA_ANNONCES, FIN_IMMUNITE_QUOTAS, OUTILS_PAR_SECTEUR, SOCLE_GRATUIT, GRATUIT_PAR_SECTEUR, DUREES_ABONNEMENT, MOIS_FACTURES } from "../constants/planFeatures";
 import { ACTIVITIES, SECTEUR_LABELS, secteursDuPartenaire } from "../constants/partnerTaxonomy";
 import { libelleTraduit } from "../i18n/libelles";
 import styles from "./Plans.module.css";
@@ -77,8 +78,9 @@ export default function Plans() {
   // déplie (la carte Pro alignait ~25 lignes sur mobile). Le surplus reste
   // dans la page, masqué en CSS : lu par les robots et les lecteurs d'écran.
   const [listesOuvertes, setListesOuvertes] = useState({});
-  // Tarif annuel (exploitant, 2026-12-17) : 12 mois pour le prix de 10.
-  const [annuel, setAnnuel] = useState(false);
+  // Durée (exploitant, 01/01/2027) : 1, 6 ou 12 mois — 6 mois au prix de 5,
+  // 12 au prix de 10 (« 2 mois offerts » depuis le 17/12/2026).
+  const [duree, setDuree] = useState(1);
   // La session se résout après le premier rendu : on suit le secteur du
   // compte dès qu'il arrive, sauf si le visiteur a déjà cliqué un onglet.
   const secteurDuCompte = secteursDuPartenaire(user)[0] || null;
@@ -120,6 +122,8 @@ export default function Plans() {
   // Fin de l'abonnement PAYÉ en cours : renouvellement proposé dans les
   // 30 derniers jours (exploitant, 28/12/2026), ajouté à cette date.
   const [finAbonnement, setFinAbonnement] = useState(null);
+  // Relu après une commande : la formule est active tout de suite (01/01/2027).
+  const [versionFormule, setVersionFormule] = useState(0);
   useEffect(() => {
     if (!token || user?.role !== "partenaire") { setFormuleActuelle(null); setFinAbonnement(null); return; }
     let actif = true;
@@ -139,7 +143,7 @@ export default function Plans() {
       })
       .catch(() => {});
     return () => { actif = false; };
-  }, [token, user?.role]);
+  }, [token, user?.role, versionFormule]);
 
   useEffect(() => {
     fetch("/api/pricing/config")
@@ -290,10 +294,9 @@ export default function Plans() {
       const res = await fetch("/api/subscriptions/activate-plan", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        // Virement : règlement direct à VIT GLOBAL (référentiel financier
-        // v1.0) — le serveur renvoie la référence de la commande, à porter au
-        // libellé ; le plan s'active à la réception constatée, jamais avant.
-        body: JSON.stringify({ planTier: plan.planTier, promoCode: promoCode.trim() || undefined, paymentMethod: "virement", periodicite: annuel ? "annuel" : "mensuel" }),
+        // Facture mensuelle (01/01/2027) : la formule s'active à la commande et
+        // son montant figure sur la facture du mois — plus de virement préalable.
+        body: JSON.stringify({ planTier: plan.planTier, promoCode: promoCode.trim() || undefined, dureeMois: duree }),
       });
       const data = await res.json().catch(() => null);
       // Le serveur distingue « demande enregistrée, paiement à confirmer » de
@@ -302,6 +305,7 @@ export default function Plans() {
       setRetour(res.ok
         ? { texte: data?.message || t("plans.success"), erreur: false }
         : { texte: data?.message || t("plans.error"), erreur: true });
+      if (res.ok) setVersionFormule((v) => v + 1);
     } catch {
       setRetour({ texte: t("plans.error"), erreur: true });
     } finally {
@@ -389,14 +393,19 @@ export default function Plans() {
           <p role="note" style={{ textAlign: "center", color: "#475569", fontSize: ".85rem", margin: "0 0 1.25rem" }}>{MESSAGE_ACHAT_HORS_APP}</p>
         )}
         <div role="radiogroup" aria-label={t("plans.billing")} className={styles.periodicite}>
-          {[[false, t("plans.monthly")], [true, t("plans.yearly")]].map(([val, lib]) => (
-            <button key={lib} type="button" role="radio" aria-checked={annuel === val}
-              className={`${styles.periodiciteBtn} ${annuel === val ? styles.periodiciteActif : ""}`}
-              onClick={() => setAnnuel(val)}>
-              {lib}{val && <span className={styles.periodiciteBadge}>{t("plans.yearlyBadge")}</span>}
-            </button>
-          ))}
+          {DUREES_ABONNEMENT.map((val) => {
+            const offerts = val - MOIS_FACTURES[val];
+            return (
+              <button key={val} type="button" role="radio" aria-checked={duree === val}
+                className={`${styles.periodiciteBtn} ${duree === val ? styles.periodiciteActif : ""}`}
+                onClick={() => setDuree(val)}>
+                {t(val === 1 ? "plans.monthly" : val === 12 ? "plans.yearly" : "plans.sixMonths")}
+                {offerts > 0 && <span className={styles.periodiciteBadge}>{pluriel(t, "plans.moisOfferts", offerts)}</span>}
+              </button>
+            );
+          })}
         </div>
+        <p className={styles.noteFacturation} role="note">{t("plans.noteFacturation")}</p>
 
         <div style={{ display: achatsNumeriquesPermis() ? "flex" : "none", justifyContent: "center", marginBottom: "1.25rem" }}>
           <input
@@ -437,14 +446,14 @@ export default function Plans() {
                     <div className={styles.planPrice}>
                       {/* Prix fixe de la grille du pays (99 DH, 19 €, 12 000 FCFA) :
                           affiché tel quel, jamais converti. */}
-                      <span className={styles.planAmount}>{formatLiteral(annuel ? plan.price * MOIS_FACTURES_PAR_AN : plan.price, grille?.devise || "MAD")}</span>
-                      <span className={styles.planPeriod}>/{t(annuel ? "plans.perYear" : "plans.perMonth")}</span>
+                      <span className={styles.planAmount}>{formatLiteral(plan.price * MOIS_FACTURES[duree], grille?.devise || "MAD")}</span>
+                      <span className={styles.planPeriod}>/{t(duree === 1 ? "plans.perMonth" : duree === 12 ? "plans.perYear" : "plans.perSixMonths")}</span>
                     </div>
                   )}
                 </div>
-                {plan.price > 0 && annuel && (
+                {plan.price > 0 && duree > 1 && (
                   <p className={styles.planEquiv}>
-                    {t("plans.yearlyEquiv", { montant: formatLiteral(Math.round(plan.price * MOIS_FACTURES_PAR_AN / 12), grille?.devise || "MAD") })}
+                    {t("plans.yearlyEquiv", { montant: formatLiteral(Math.round(plan.price * MOIS_FACTURES[duree] / duree), grille?.devise || "MAD") })}
                   </p>
                 )}
                 {plan.price > 0 && (() => {
@@ -455,7 +464,7 @@ export default function Plans() {
                   const cle = CLE_COMMISSION[secteur];
                   const ecart = cle ? (grat[cle] ?? 0) - (std[cle] ?? 0) : 0;
                   if (!(ecart > 0)) return null;
-                  const mensuel = annuel ? plan.price * MOIS_FACTURES_PAR_AN / 12 : plan.price;
+                  const mensuel = plan.price * MOIS_FACTURES[duree] / duree;
                   // Arrondi au centime AVANT la dizaine supérieure : 0,15 − 0,10
                   // vaut 0,0499999… en flottant, et 3 980 devenait 3 990.
                   const seuil = Math.ceil(Math.round((mensuel / ecart) * 100) / 100 / 10) * 10;

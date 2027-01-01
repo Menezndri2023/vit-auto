@@ -125,7 +125,7 @@ export default function SommesDuesVitAuto({ token }) {
   if (erreur) return <p style={{ color: "#b91c1c", fontSize: ".88rem" }}>{t("sdv.indispo", { erreur })}</p>;
   if (!donnees) return <p style={{ color: "#64748b", fontSize: ".88rem" }}>{t("sdv.chargement")}</p>;
 
-  const { coordonnees, dues = [], reglements = [] } = donnees;
+  const { coordonnees, dues = [], reglements = [], aFacturer = [] } = donnees;
   const ouvertes = dues.filter((d) => d.reste > 0 && d.statut !== "paid");
   const recu = async (r) => {
     const res = await downloadAuthFile(`/api/reglements/${r._id}/recu`, `recu-${r.reference}.pdf`, token);
@@ -161,6 +161,23 @@ export default function SommesDuesVitAuto({ token }) {
         )}
         <p style={{ margin: "10px 0 0", fontSize: ".8rem", color: "#475569" }}>{t("sdv.reference")}</p>
       </div>
+
+      {/* Formules et mises en avant commandées, reprises sur la prochaine
+          facture (01/01/2027) : rien à virer avant la facture. */}
+      {aFacturer.length > 0 && (
+        <div data-a-facturer style={{ border: "1px dashed #94a3b8", borderRadius: 12, padding: 14, background: "#f8fafc" }}>
+          <div style={{ fontWeight: 800, color: "#0f1b3f" }}>{t("sdv.aFacturer")}</div>
+          <p style={{ margin: "4px 0 8px", fontSize: ".8rem", color: "#475569" }}>{t("sdv.aFacturerTxt")}</p>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+            {aFacturer.map((c) => (
+              <li key={c.reference} style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", fontSize: ".86rem" }}>
+                <span>{c.libelle} <span style={{ color: "#64748b", fontFamily: "monospace", fontSize: ".78rem" }}>{c.reference}</span></span>
+                <strong>{montant(c.montant, c.devise)}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {ouvertes.length === 0 ? (
         <p style={{ margin: 0, fontSize: ".88rem", color: "#047857" }}>{t("sdv.rien")}</p>

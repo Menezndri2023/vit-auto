@@ -5,7 +5,9 @@ const invoiceLineSchema = new mongoose.Schema({
   // Ligne du registre (vente de véhicule, import-export) — 13/12/2026.
   ledger:             { type: mongoose.Schema.Types.ObjectId, ref: "CommissionLedger" },
   bookingRef:         { type: String },
-  serviceType:        { type: String },  // location | essai | chauffeur | leasing | … | vente | import-export
+  serviceType:        { type: String },  // location | essai | chauffeur | leasing | … | vente | import-export | abonnement | mise_en_avant
+  // Libellé d'une ligne de formule ou de mise en avant (« Abonnement Pro — 6 mois »).
+  libelle:            { type: String, default: null },
   montantTransaction: { type: Number, default: 0 },
   commissionRate:     { type: Number, default: 0 },
   commissionAmount:   { type: Number, default: 0 },

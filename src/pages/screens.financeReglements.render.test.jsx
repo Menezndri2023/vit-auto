@@ -28,9 +28,14 @@ describe("Règlements dus à VIT AUTO — rendu", () => {
   };
 
   it("partenaire, coordonnées non publiées : aucun RIB, aucune déclaration possible", async () => {
-    simulerApi({ routes: { "/api/reglements/mine": { coordonnees: { renseignees: false, contact: null }, dues: [FACTURE], reglements: [] } } });
+    // Formule commandée, pas encore facturée (01/01/2027) : annoncée « sur la prochaine facture ».
+    const aFacturer = [{ reference: "VA-ABO-2027-AAAA1111", libelle: "Abonnement Pro — 6 mois", montant: 995, devise: "MAD", le: "2027-01-01T10:00:00Z" }];
+    simulerApi({ routes: { "/api/reglements/mine": { coordonnees: { renseignees: false, contact: null }, dues: [FACTURE], reglements: [], aFacturer } } });
     render(<I18nProvider><SommesDuesVitAuto token="t" /></I18nProvider>);
     expect(await screen.findByText(/pas encore publiées/)).toBeTruthy();
+    expect(screen.getByText("Sur votre prochaine facture")).toBeTruthy();
+    expect(screen.getByText(/Abonnement Pro — 6 mois/)).toBeTruthy();
+    expect(screen.getByText(/rien à régler avant/)).toBeTruthy();
     expect(screen.getByText("FACT-2026-000042")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /J'ai fait un virement/ })).toBeNull();
     verifier("Sommes dues sans coordonnées");

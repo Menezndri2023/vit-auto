@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "🤝",
   badge: "Condiciones para socios",
   titre: "Condiciones Generales para Socios",
-  sousTitre: "En vigor desde el 1 de enero de 2026 · actualizadas el 30 de diciembre de 2026 · VIT AUTO · vit-auto.com",
+  sousTitre: "En vigor desde el 1 de enero de 2026 · actualizadas el 1 de enero de 2027 · VIT AUTO · vit-auto.com",
   intro: `Las presentes Condiciones Generales para Socios (las «Condiciones para Socios») regulan la relación entre **VIT AUTO** —plataforma editada por **${COMPANY_LEGAL}**, con un capital de ${COMPANY.capital}, RC ${COMPANY.rc} Casablanca, ICE ${COMPANY.ice}, domicilio social en ${COMPANY_ADDRESS} (en adelante, «VIT AUTO»)— y toda persona física o jurídica que desee publicar vehículos u ofrecer servicios a través de la plataforma *vit-auto.com*. Al crear una cuenta de socio, usted acepta íntegramente las presentes Condiciones para Socios.`,
   sections: [
     { n: "1", titre: "Definiciones", blocs: [
@@ -82,6 +82,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
         "**Clientes aportados:** un cliente que haya hecho una solicitud a un socio a través de VIT AUTO queda vinculado a él durante 12 meses desde su última solicitud. Una transacción celebrada con ese cliente fuera de la plataforma durante ese periodo, una vez acreditada, da lugar a la comisión aplicable al servicio de que se trate.",
         "**Mensajería:** antes de la confirmación de una reserva, los datos de contacto (teléfono, correo electrónico, enlaces de mensajería) están ocultos.",
         "**Facturas impagadas:** una factura de comisiones con más de 15 días de retraso retira los anuncios del socio de las selecciones destacadas; más allá, VIT AUTO puede, tras informar al socio, suspender las nuevas reservas hasta el pago (los anuncios siguen visibles).",
+        "**Planes y destacados:** los planes Pro y Premium (1, 6 o 12 meses) y los destacados de pago se activan en cuanto se piden, sin pago previo; su importe figura en la factura mensual de VIT AUTO, con las comisiones del mes. Un plan termina en su fecha de fin si el socio no lo renueva. Una factura impagada 15 días después de su vencimiento suspende el plan de pago (la cuenta vuelve a los derechos del Espacio Gratuito, no se elimina nada); su pago lo restablece hasta su fecha de fin.",
       ] },
     ] },
     { n: "6", titre: "Oferta Socio Fundador", blocs: [

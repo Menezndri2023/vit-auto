@@ -1,4 +1,12 @@
 import PDFDocument from "pdfkit";
+
+// Libellés des lignes de la facture mensuelle (formules et mises en avant
+// depuis le 01/01/2027 ; les autres reprennent le type de la commande).
+const LIBELLES_LIGNE = {
+  location: "Location", essai: "Essai", chauffeur: "Chauffeur", leasing: "Leasing", activite: "Loisirs",
+  piece: "Pièces", vente: "Vente", "import-export": "Import-export",
+  abonnement: "Abonnement", mise_en_avant: "Mise en avant",
+};
 import { COMPANY, COMPANY_ADDRESS } from "../constants/company.js";
 
 const BRAND   = "#ff4d2d";
@@ -141,7 +149,7 @@ function drawInvoice(doc, invoice, { coordonnees = null } = {}) {
 
   // ── Lignes de commission ─────────────────────────────────────────────────
   if (invoice.lines?.length > 0) {
-    section(doc, "Détail des commissions");
+    section(doc, "Détail des sommes dues");
     const colRef  = 50;
     const colType = 180;
     const colMont = 310;
@@ -154,7 +162,7 @@ function drawInvoice(doc, invoice, { coordonnees = null } = {}) {
     doc.text("Référence",  colRef,  hy + 7, { lineBreak: false });
     doc.text("Type",       colType, hy + 7, { lineBreak: false });
     doc.text("Montant",    colMont, hy + 7, { lineBreak: false });
-    doc.text("Commission", colComm, hy + 7, { lineBreak: false });
+    doc.text("À régler",   colComm, hy + 7, { lineBreak: false });
     doc.fillColor(NAVY).font("Helvetica").fontSize(9);
     doc.y = hy + 26;
 
@@ -162,7 +170,7 @@ function drawInvoice(doc, invoice, { coordonnees = null } = {}) {
       const rowY = doc.y;
       if (i % 2 === 0) doc.rect(40, rowY, doc.page.width - 80, 18).fill("#f8fafc");
       doc.fillColor(GRAY).text(line.bookingRef || "—",    colRef,  rowY + 4);
-      doc.fillColor(NAVY).text(line.serviceType || "—",   colType, rowY + 4);
+      doc.fillColor(NAVY).text(line.libelle || LIBELLES_LIGNE[line.serviceType] || line.serviceType || "—", colType, rowY + 4, { width: colMont - colType - 8, lineBreak: false, ellipsis: true });
       doc.fillColor(NAVY).text(fmtAmount(line.montantTransaction, line.devise || invoice.devise), colMont, rowY + 4);
       doc.fillColor(BRAND).font("Helvetica-Bold").text(fmtAmount(line.commissionAmount, line.devise || invoice.devise), colComm, rowY + 4);
       doc.font("Helvetica");
@@ -172,7 +180,7 @@ function drawInvoice(doc, invoice, { coordonnees = null } = {}) {
   }
 
   // ── Total ──────────────────────────────────────────────────────────────
-  bandeau(doc, { hauteur: 40, taille: 14, gauche: "TOTAL COMMISSIONS DUES :", droite: fmtAmount(invoice.totalCommission, invoice.devise) });
+  bandeau(doc, { hauteur: 40, taille: 14, gauche: "TOTAL DÛ À VIT AUTO :", droite: fmtAmount(invoice.totalCommission, invoice.devise) });
   if (invoice.montantRegle > 0 && invoice.status !== "paid") {
     row(doc, "Déjà réglé (confirmé)", fmtAmount(invoice.montantRegle, invoice.devise));
     row(doc, "Reste à régler", fmtAmount(Math.max((invoice.totalCommission || 0) - invoice.montantRegle, 0), invoice.devise), true);

@@ -2,6 +2,7 @@ import { PLAN_TIER_LABELS, BoutonActualiser } from "../shared.jsx";
 import { PaymentsSection } from "./PaymentsSection.jsx";
 import { RemboursementsSection } from "./RemboursementsSection.jsx";
 import { RapprochementSection } from "./RapprochementSection.jsx";
+import { CommandesFactureesSection } from "./CommandesFactureesSection.jsx";
 import styles from "../../AdminPanel.module.css";
 import { CheckCircle2, CreditCard, Ticket, XCircle, Gift } from "lucide-react";
 import { useCurrency } from "../../../context/CurrencyContext";
@@ -17,12 +18,13 @@ export default function PaiementsSection({
   const { formatLiteral } = useCurrency();
   return (
     <div className={styles.tabContent}>
+      <CommandesFactureesSection headers={headers} />
       <RapprochementSection headers={headers} />
       <RemboursementsSection headers={headers} />
       <PaymentsSection headers={headers} />
       <div className={styles.uiEnteteSection}>
         <h2 className={styles.uiTitre}>
-          <CreditCard size={16} aria-hidden="true" /> Abonnements Pro & Mises en avant — confirmation de paiement
+          <CreditCard size={16} aria-hidden="true" /> Anciennes commandes par virement — à confirmer seulement à réception
         </h2>
         <BoutonActualiser onClick={loadSubRequests} />
       </div>
@@ -78,12 +80,14 @@ export default function PaiementsSection({
       {subLoading ? (
         <p style={{ color: "#64748b" }}>Chargement…</p>
       ) : subRequests.length === 0 ? (
-        <p style={{ color: "#64748b" }}>Aucune demande en attente de confirmation.</p>
+        <p style={{ color: "#64748b" }}>Aucune ancienne commande en attente de virement. Les nouvelles commandes sont actives tout de suite et facturées au mois (ci-dessus).</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {subRequests.map((sub) => {
             const pendingPayments = (sub.paymentHistory || []).filter((p) => p.status === "pending");
-            const pendingBoosts   = (sub.boosts || []).filter((b) => !b.isActive);
+            // Anciennes commandes par virement seulement : une mise en avant
+            // facturée au mois (même arrêtée) n'attend aucun virement.
+            const pendingBoosts   = (sub.boosts || []).filter((b) => !b.isActive && !b.paidAt && b.facturation !== "facture_mensuelle");
             if (!pendingPayments.length && !pendingBoosts.length) return null;
             return (
               <div key={sub._id} className={styles.chartCard}>
@@ -93,7 +97,7 @@ export default function PaiementsSection({
                 {pendingPayments.map((p) => (
                   <div key={p._id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: "1px solid #f1f5f9", flexWrap: "wrap" }}>
                     <div style={{ fontSize: ".88rem" }}>
-                      <strong>{PLAN_TIER_LABELS[p.planTier] || p.planTier}</strong>{p.dureeMois === 12 ? " · à l'année (12 mois)" : ""} — {formatLiteral(p.amount || 0, p.devise || "USD")} · {p.method} · période {p.period}
+                      <strong>{PLAN_TIER_LABELS[p.planTier] || p.planTier}</strong>{p.dureeMois > 1 ? ` · ${p.dureeMois} mois` : ""} — {formatLiteral(p.amount || 0, p.devise || "USD")} · {p.method} · période {p.period}
                       {p.promoCode && <span style={{ marginLeft: 8, fontSize: ".72rem", fontWeight: 700, color: "#1e3a6e", background: "#eef1f8", padding: "2px 8px", borderRadius: 6 }}><Ticket size={16} aria-hidden="true" /> {p.promoCode}</span>}
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
@@ -101,7 +105,7 @@ export default function PaiementsSection({
                         className={styles.btnPrimary}
                         disabled={subActioning === `${sub._id}:${p._id}`}
                         onClick={() => subAction(`plan/${p._id}/approve`, sub._id, p._id)}
-                      ><CheckCircle2 size={16} aria-hidden="true" /> Confirmer le paiement</button>
+                      ><CheckCircle2 size={16} aria-hidden="true" /> J'ai reçu le paiement</button>
                       <button
                         className={styles.btnDanger}
                         disabled={subActioning === `${sub._id}:${p._id}`}
@@ -120,7 +124,7 @@ export default function PaiementsSection({
                       className={styles.btnPrimary}
                       disabled={subActioning === `${sub._id}:${b._id}`}
                       onClick={() => subAction(`boost/${b._id}/approve`, sub._id, b._id)}
-                    ><CheckCircle2 size={16} aria-hidden="true" /> Confirmer le paiement</button>
+                    ><CheckCircle2 size={16} aria-hidden="true" /> J'ai reçu le paiement</button>
                   </div>
                 ))}
               </div>

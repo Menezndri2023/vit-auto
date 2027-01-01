@@ -4,7 +4,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
   icone: "🤝",
   badge: "Partner terms",
   titre: "General Partner Terms",
-  sousTitre: "In force since 1 January 2026 · updated on 30 December 2026 · VIT AUTO · vit-auto.com",
+  sousTitre: "In force since 1 January 2026 · updated on 1 January 2027 · VIT AUTO · vit-auto.com",
   intro: `These General Partner Terms (the "Partner Terms") govern the relationship between **VIT AUTO** — a platform published by **${COMPANY_LEGAL}**, with a share capital of ${COMPANY.capital}, RC ${COMPANY.rc} Casablanca, ICE ${COMPANY.ice}, registered office ${COMPANY_ADDRESS} (hereinafter "VIT AUTO") — and any natural or legal person wishing to publish vehicles or offer services through the *vit-auto.com* platform. By creating a partner account, you accept these Partner Terms in full.`,
   sections: [
     { n: "1", titre: "Definitions", blocs: [
@@ -82,6 +82,7 @@ export default ({ COMPANY, COMPANY_ADDRESS, COMPANY_LEGAL }) => ({
         "**Customers brought:** a customer who made a request to a partner through VIT AUTO remains attached to that partner for 12 months from their last request. A transaction concluded with this customer outside the platform during this period, once established, gives rise to the commission applicable to the service concerned.",
         "**Messaging:** before a booking is confirmed, contact details (phone, email, messaging links) are hidden.",
         "**Unpaid invoices:** a commission invoice more than 15 days overdue removes the partner's listings from featured selections; beyond that, VIT AUTO may, after informing the partner, suspend new bookings until payment (the listings remain visible).",
+        "**Plans and featured listings:** the Pro and Premium plans (1, 6 or 12 months) and paid featured listings are active as soon as they are ordered, with no prior payment; their amount appears on VIT AUTO's monthly invoice, with the month's commissions. A plan ends on its end date unless the partner renews it. An invoice unpaid 15 days after its due date suspends the paid plan (the account returns to the Free Space rights, nothing is deleted); paying it restores the plan until its end date.",
       ] },
     ] },
     { n: "6", titre: "Founding Partner Offer", blocs: [

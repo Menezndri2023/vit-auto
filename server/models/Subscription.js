@@ -33,6 +33,13 @@ const subscriptionSchema = new mongoose.Schema({
     // partenaire doit le savoir : lui laisser croire à un abonnement payé
     // rendrait son expiration incompréhensible.
     isTrial:   { type: Boolean, default: false },
+    // Formule suspendue pour facture impayée (01/01/2027) : la facture en
+    // cause, sa référence et la date. Effacée au règlement de la facture.
+    suspendueImpaye: {
+      facture:   { type: mongoose.Schema.Types.ObjectId, ref: "Invoice", default: null },
+      reference: { type: String, default: null },
+      le:        { type: Date, default: null },
+    },
   },
 
   // ── Essai gratuit ────────────────────────────────────────────────────────
@@ -75,6 +82,9 @@ const subscriptionSchema = new mongoose.Schema({
       // services/finance/reglementsVitAuto.js referenceCommande.
       reference: { type: String, default: null },
       demandeeLe: { type: Date, default: null },
+      // « facture_mensuelle » (01/01/2027) : activée tout de suite, réclamée
+      // sur la facture mensuelle ; « virement » : ancienne commande prépayée.
+      facturation: { type: String, enum: ["virement", "facture_mensuelle"], default: "virement" },
     },
   ],
 
@@ -88,13 +98,17 @@ const subscriptionSchema = new mongoose.Schema({
       devise:  { type: String, default: "USD" },
       method:  { type: String },
       paidAt:  { type: Date, default: Date.now },
-      status:  { type: String, enum: ["pending", "completed", "failed"], default: "pending" },
+      // « facture » (01/01/2027) : formule activée, montant inscrit au registre
+      // pour la facture mensuelle — ni payé, ni en attente de virement.
+      // « annule » : commande annulée par l'administration avant facturation.
+      status:  { type: String, enum: ["pending", "completed", "failed", "facture", "annule"], default: "pending" },
       period:  { type: String }, // ex: "2026-04"
       promoCode: { type: String, default: null }, // code DiscountCampaign appliqué, le cas échéant
       reference: { type: String, default: null }, // référence de paiement de la commande
       // Durée achetée (2026-12-17) : 1 mois, ou 12 mois au tarif annuel
       // (10 mois facturés — décision de l'exploitant, « 2 mois offerts »).
-      dureeMois: { type: Number, enum: [1, 12], default: 1 },
+      dureeMois: { type: Number, enum: [1, 6, 12], default: 1 },
+      facturation: { type: String, enum: ["virement", "facture_mensuelle"], default: "virement" },
     },
   ],
 

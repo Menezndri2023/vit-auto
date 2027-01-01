@@ -57,6 +57,9 @@ export function filtreRegistreAFacturer({ debut = null, fin = null, partnerId = 
     $or: [
       { transactionType: "sale", status: "confirmed", ...date("confirmedAt") },
       { transactionType: "import_export", status: { $in: ["pending", "confirmed"] }, ...date("createdAt") },
+      // Formules et mises en avant commandées (01/01/2027) : facturées le mois
+      // de la commande (services/finance/facturationFormules.js).
+      { transactionType: { $in: ["subscription", "boost"] }, status: "pending", ...date("createdAt") },
     ],
   };
 }
@@ -83,6 +86,27 @@ export async function elementsRegistre({ debut, fin, partnerId = null }) {
   const parTx = new Map(txs.map((t) => [String(t._id), t]));
 
   return lignes.map((l) => {
+    // Formule ou mise en avant : ligne du compte (aucune entité), montant dû
+    // tel quel — ce n'est pas une commission sur une transaction.
+    if (["subscription", "boost"].includes(l.transactionType)) {
+      const devise = l.currency || "USD";
+      return {
+        partnerId: String(l.partnerId),
+        businessId: null,
+        ledgerId: l._id,
+        ligne: {
+          ledger:             l._id,
+          bookingRef:         l.reference || String(l.transactionId).slice(-8).toUpperCase(),
+          serviceType:        l.transactionType === "subscription" ? "abonnement" : "mise_en_avant",
+          libelle:            l.libelle || null,
+          montantTransaction: l.grossAmount || 0,
+          commissionRate:     0,
+          commissionAmount:   l.commissionAmount || 0,
+          devise,
+          completedAt:        l.createdAt,
+        },
+      };
+    }
     const vente = l.transactionType === "sale";
     const source = vente ? parLead.get(l.transactionId) : parTx.get(l.transactionId);
     const businessId = vente

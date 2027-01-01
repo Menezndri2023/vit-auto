@@ -5,7 +5,9 @@ const commissionLedgerSchema = new mongoose.Schema({
   transactionId:   { type: String, required: true },
   transactionType: {
     type: String,
-    enum: ["booking", "sale", "import_export", "subscription", "driver_assignment"],
+    // subscription / boost (01/01/2027) : formule et mise en avant commandées,
+    // réclamées sur la facture mensuelle (services/finance/facturationFormules.js).
+    enum: ["booking", "sale", "import_export", "subscription", "boost", "driver_assignment"],
     required: true,
   },
 
@@ -45,6 +47,10 @@ const commissionLedgerSchema = new mongoose.Schema({
   invoice:     { type: mongoose.Schema.Types.ObjectId, ref: "Invoice", default: null },
 
   notes: { type: String, default: null },
+  // Référence de la commande et libellé repris tels quels sur la facture
+  // (formules et mises en avant, 01/01/2027).
+  reference: { type: String, default: null },
+  libelle:   { type: String, default: null },
 
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

@@ -40,3 +40,10 @@ export const includedBoosts = (plan) => PLAN_INCLUDED_BOOSTS[plan] ?? 0;
 // à l'unité : c'est ce qui permet de compter le quota consommé du mois sans
 // confondre les deux (un boost payé ne doit jamais décompter le quota).
 export const INCLUDED_BOOST_MARK = "plan_inclus";
+
+// ── Durées d'abonnement et mois facturés (exploitant, 01/01/2027) ──────────
+// 1, 6 ou 12 mois ; 6 mois au prix de 5, 12 mois au prix de 10 (« 2 mois
+// offerts » depuis le 17/12/2026). Miroir côté site : src/constants/planFeatures.js.
+export const DUREES_ABONNEMENT = [1, 6, 12];
+export const MOIS_FACTURES = { 1: 1, 6: 5, 12: 10 };
+export const moisFactures = (dureeMois) => MOIS_FACTURES[dureeMois] ?? 1;

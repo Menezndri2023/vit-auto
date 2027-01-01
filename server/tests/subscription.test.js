@@ -5,6 +5,8 @@ import {
   adminApproveBoost,
 } from "../controllers/subscriptionController.js";
 import Subscription from "../models/Subscription.js";
+import CommissionLedger from "../models/CommissionLedger.js";
+import Vehicle from "../models/Vehicle.js";
 import PricingConfig from "../models/PricingConfig.js";
 import { createUser, createVehicleDoc } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
@@ -40,15 +42,21 @@ describe("getMySubscription", () => {
   });
 });
 
-describe("activatePlan / purchaseBoost — jamais d'activation automatique", () => {
-  it("activatePlan enregistre une demande 'pending' au prix live, ne passe jamais le plan actif immédiatement", async () => {
+// Depuis le 01/01/2027 (exploitant) : la commande active la formule ou la mise
+// en avant, et son montant est inscrit au registre pour la facture mensuelle.
+describe("activatePlan / purchaseBoost — activation immédiate, facturée au mois", () => {
+  it("activatePlan active la formule au prix de la grille et l'inscrit au registre, rien n'est payé", async () => {
     const vendor = await createUser({ role: "partenaire" });
-    const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { planTier: "business", paymentMethod: "card" } });
+    const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { planTier: "business" } });
     await activatePlan(req, res);
-    expect(res.statusCode).toBe(202);
-    expect(res.body.subscription.plan).toBe("free");
+    expect(res.statusCode).toBe(201);
+    expect(res.body.subscription.plan).toBe("business");
+    expect(res.body.subscription.planDetails.isActive).toBe(true);
     expect(res.body.subscription.paymentHistory).toHaveLength(1);
-    expect(res.body.subscription.paymentHistory[0].status).toBe("pending");
+    expect(res.body.subscription.paymentHistory[0].status).toBe("facture");
+    expect(res.body.subscription.paymentHistory[0].facturation).toBe("facture_mensuelle");
+    const ligne = await CommissionLedger.findOne({ partnerId: vendor._id, transactionType: "subscription" }).lean();
+    expect(ligne).toMatchObject({ type: "platform_fee", status: "pending", commissionAmount: 199, currency: "MAD", invoice: null, reference: res.body.commande.reference });
     expect(res.body.subscription.paymentHistory[0].amount).toBe(199);
     expect(res.body.subscription.paymentHistory[0].devise).toBe("MAD");
     expect(res.body.subscription.paymentHistory[0].planTier).toBe("business");
@@ -58,12 +66,13 @@ describe("activatePlan / purchaseBoost — jamais d'activation automatique", () 
     const vendor = await createUser({ role: "partenaire" });
     const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { planTier: "business", paymentMethod: "support" } });
     await activatePlan(req, res);
-    expect(res.statusCode).toBe(202);
+    expect(res.statusCode).toBe(201);
     const ligne = res.body.subscription.paymentHistory[0];
     expect(ligne.amount).toBe(199);
     expect(ligne.devise).toBe("MAD");
     expect(res.body.commande).toMatchObject({ montant: 199, devise: "MAD" });
     expect(res.body.message).toContain("199 DH");
+    expect(res.body.message).toMatch(/figurera sur votre facture de/);
     expect(res.body.message).not.toContain("USD");
   });
 
@@ -92,15 +101,18 @@ describe("activatePlan / purchaseBoost — jamais d'activation automatique", () 
     expect(res.statusCode).toBe(400);
   });
 
-  it("purchaseBoost enregistre un boost inactif en attente de confirmation, au prix du palier", async () => {
+  it("purchaseBoost active la mise en avant au prix du palier et l'inscrit au registre", async () => {
     const vendor = await createUser({ role: "partenaire" });
     const vehicle = await createVehicleDoc({ owner: vendor._id });
 
     const { req, res } = mockReqRes({ user: { id: vendor._id }, body: { vehicleId: vehicle._id.toString(), tier: "international" } });
     await purchaseBoost(req, res);
-    expect(res.statusCode).toBe(202);
+    expect(res.statusCode).toBe(201);
     expect(res.body.subscription.boosts).toHaveLength(1);
-    expect(res.body.subscription.boosts[0].isActive).toBe(false);
+    expect(res.body.subscription.boosts[0].isActive).toBe(true);
+    expect(res.body.subscription.boosts[0].paidAt ?? null, "rien n'est payé").toBeNull();
+    expect(new Date((await Vehicle.findById(vehicle._id).lean()).sponsoredUntil).getTime()).toBeGreaterThan(Date.now());
+    expect(await CommissionLedger.countDocuments({ partnerId: vendor._id, transactionType: "boost", commissionAmount: 200 })).toBe(1);
     expect(res.body.subscription.boosts[0].tier).toBe("international");
     expect(res.body.subscription.boosts[0]).toMatchObject({ montant: 200, devise: "MAD" });
   });
@@ -262,7 +274,7 @@ describe("abonnements et mises en avant : grille fixe du pays du partenaire", ()
     const vehicle = await createVehicleDoc({ owner: fr._id });
     const { req, res } = mockReqRes({ user: fr, body: { vehicleId: vehicle._id.toString(), tier: "7d", paymentMethod: "support" } });
     await purchaseBoost(req, res);
-    expect(res.statusCode).toBe(202);
+    expect(res.statusCode).toBe(201);
     const b = res.body.subscription.boosts[0];
     expect(b).toMatchObject({ montant: 5, devise: "EUR" });
     expect(b.priceUSD).toBeUndefined();

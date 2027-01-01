@@ -20,6 +20,7 @@ import { avecVerrou } from "../../utils/schedulerLock.js";
 import { nonBloquant } from "../../utils/nonBloquant.js";
 import { genererFacturesMensuelles } from "../../controllers/invoiceController.js";
 import { moisAvecReste } from "./facturationCommissions.js";
+import { suspendreFormulesImpayees } from "./facturationFormules.js";
 
 export const facturationAutoActive = () =>
   String(process.env.FACTURATION_MENSUELLE_AUTO ?? "true").toLowerCase() !== "false";
@@ -56,8 +57,12 @@ export async function genererFacturesEchues(maintenant = new Date()) {
 let _interval = null;
 export function startFacturationMensuelleScheduler() {
   if (_interval || !facturationAutoActive()) return;
-  const cycle = () => avecVerrou("facturationMensuelle", 30 * 60 * 1000, () => genererFacturesEchues())
-    .catch(nonBloquant("facturationMensuelle"));
+  // Suspension des formules pour facture impayée (01/01/2027) dans le même
+  // cycle : elle lit l'état des factures que cette génération tient à jour.
+  const cycle = () => avecVerrou("facturationMensuelle", 30 * 60 * 1000, async () => {
+    await genererFacturesEchues();
+    await suspendreFormulesImpayees();
+  }).catch(nonBloquant("facturationMensuelle"));
   setTimeout(cycle, 4 * 60 * 1000);
   _interval = setInterval(cycle, 6 * 3600 * 1000);
 }

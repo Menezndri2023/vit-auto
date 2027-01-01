@@ -1665,7 +1665,8 @@ export default function AdminPanel() {
   const pendingInv = invoices.filter((i) => i.status === "pending").length;
   const pendingSub = subRequests.reduce((sum, s) =>
     sum + (s.paymentHistory || []).filter((p) => p.status === "pending").length
-        + (s.boosts || []).filter((b) => !b.isActive).length, 0);
+        // Anciennes commandes par virement seulement (01/01/2027).
+        + (s.boosts || []).filter((b) => !b.isActive && !b.paidAt && b.facturation !== "facture_mensuelle").length, 0);
   const pendingIe  = ieRequests.filter((r) => r.status === "pending").length;
   const pendingSvcReq = svcReqList.filter((r) => r.status === "pending").length;
   const pendingSupport = supportChats.filter((c) => c.needsReply).length;
