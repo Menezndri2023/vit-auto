@@ -40,10 +40,10 @@ describe("Paiements fermés — le serveur refuse, il ne se fie pas à l'interfa
     expect(res.body.message).toMatch(/support/i);
   });
 
-  it("ACCEPTE une demande au support et la signale aux administrateurs", async () => {
-    // Le point essentiel : demander un plan ne prend pas d'argent. Refuser
-    // cette demande fermait la seule voie ouverte au partenaire — celle que
-    // l'interface lui annonce.
+  it("ACCEPTE une commande sans moyen encaissant et la signale aux administrateurs", async () => {
+    // Le point essentiel : commander un plan ne prend pas d'argent. Depuis le
+    // 01/01/2027, la formule est active à la commande et son montant figure
+    // sur la facture mensuelle (plus de virement préalable).
     const { activatePlan } = await chargerControleur("false");
     const [partenaire, admin] = await Promise.all([
       createUser({ role: "partenaire" }),
@@ -53,16 +53,16 @@ describe("Paiements fermés — le serveur refuse, il ne se fie pas à l'interfa
 
     await activatePlan(req, res);
 
-    expect(res.statusCode).toBe(202);
+    expect(res.statusCode).toBe(201);
     const sub = await Subscription.findOne({ vendor: partenaire._id }).lean();
-    expect(sub.paymentHistory.at(-1).status, "jamais activé automatiquement").toBe("pending");
-    expect(sub.paymentHistory.at(-1).method).toBe("support");
-    expect(sub.plan, "le plan ne devient actif qu'après confirmation admin").toBe("free");
+    expect(sub.paymentHistory.at(-1).status, "facturée, pas encaissée").toBe("facture");
+    expect(sub.paymentHistory.at(-1).facturation).toBe("facture_mensuelle");
+    expect(sub.plan).toBe("business");
 
-    // Sans notification, la demande dormirait dans un onglet que personne n'ouvre.
+    // L'administration est prévenue (annulable tant que non facturée).
     const notif = await Notification.findOne({ user: admin._id }).lean();
     expect(notif, "l'administrateur doit être prévenu").toBeTruthy();
-    expect(notif.message).toMatch(/« Pro »/);
+    expect(notif.message).toMatch(/Abonnement Pro/);
   });
 
   it("refuse une mise en avant payée par un moyen encaissant", async () => {
@@ -80,7 +80,7 @@ describe("Paiements fermés — le serveur refuse, il ne se fie pas à l'interfa
     expect(res.body.code).toBe("PAYMENTS_DISABLED");
   });
 
-  it("ACCEPTE une demande de mise en avant au support", async () => {
+  it("ACCEPTE une mise en avant sans moyen encaissant, facturée sur la facture mensuelle", async () => {
     const { purchaseBoost } = await chargerControleur("false");
     const partenaire = await createUser({ role: "partenaire" });
     const vehicule = await createVehicleDoc({ owner: partenaire._id });
@@ -88,9 +88,11 @@ describe("Paiements fermés — le serveur refuse, il ne se fie pas à l'interfa
 
     await purchaseBoost(req, res);
 
-    expect(res.statusCode).toBe(202);
-    const sub = await Subscription.findOne({ vendor: partenaire._id }).lean();
-    expect(sub.boosts.at(-1).isActive, "jamais activé sans confirmation admin").toBe(false);
+    expect(res.statusCode).toBe(201);
+    const boost = (await Subscription.findOne({ vendor: partenaire._id }).lean()).boosts.at(-1);
+    expect(boost.isActive).toBe(true);
+    expect(boost.facturation).toBe("facture_mensuelle");
+    expect(boost.paidAt ?? null, "rien n'est encore payé").toBeNull();
   });
 
   it("laisse passer une fois les paiements ouverts", async () => {

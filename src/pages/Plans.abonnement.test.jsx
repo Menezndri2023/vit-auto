@@ -44,15 +44,16 @@ describe("Page Tarifs — demande d'abonnement", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("abonné Pro qui expire dans 10 jours : « Renouveler ma formule » et sa date de fin", async () => {
-    partenaire({ "/api/subscriptions/outils": { plan: "business", statut: "plan", abonnement: { plan: "business", jusquau: dans(10), essai: false }, outils: {} } });
+  // Fenêtre de renouvellement : J-7 (exploitant, 01/01/2027 ; 30 jours avant).
+  it("abonné Pro qui expire dans 5 jours : « Renouveler ma formule » et sa date de fin", async () => {
+    partenaire({ "/api/subscriptions/outils": { plan: "business", statut: "plan", abonnement: { plan: "business", jusquau: dans(5), essai: false }, outils: {} } });
     const b = await screen.findByRole("button", { name: "Renouveler ma formule" }, ATTENTE);
     expect(b).not.toBeDisabled();
     expect(screen.getByText(/le renouvellement s'ajoute à cette date, sans perdre un jour/)).toBeTruthy();
   });
 
-  it("abonné Pro qui expire dans 60 jours : pas encore de renouvellement", async () => {
-    partenaire({ "/api/subscriptions/outils": { plan: "business", statut: "plan", abonnement: { plan: "business", jusquau: dans(60), essai: false }, outils: {} } });
+  it("abonné Pro qui expire dans 10 jours : pas encore de renouvellement", async () => {
+    partenaire({ "/api/subscriptions/outils": { plan: "business", statut: "plan", abonnement: { plan: "business", jusquau: dans(10), essai: false }, outils: {} } });
     expect(await screen.findByRole("button", { name: /Votre formule/ }, ATTENTE)).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Renouveler ma formule" })).toBeNull();
   });

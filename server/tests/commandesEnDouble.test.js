@@ -6,7 +6,9 @@ import { mockReqRes } from "./helpers/mockReqRes.js";
 
 // Double clic (audit du circuit d'argent, 28/12/2026) : en production, quatre
 // commandes d'abonnement identiques étaient nées en quelques secondes. La même
-// commande encore en attente, passée il y a moins de 10 minutes, est renvoyée.
+// commande passée il y a moins de 10 minutes est renvoyée. Depuis le
+// 01/01/2027, la commande est active tout de suite (201) et facturée sur la
+// facture mensuelle ; le second clic renvoie la même (200).
 
 async function appeler(fn, user, body) {
   const { req, res } = mockReqRes({ user, body });
@@ -19,8 +21,8 @@ describe("Commandes payantes en double", () => {
     const p = await createUser({ role: "partenaire", country: "MA" });
     const a = await appeler(activatePlan, p, { planTier: "business", paymentMethod: "virement" });
     const b = await appeler(activatePlan, p, { planTier: "business", paymentMethod: "virement" });
-    expect(a.statusCode).toBe(202);
-    expect(b.statusCode).toBe(202);
+    expect(a.statusCode).toBe(201);
+    expect(b.statusCode).toBe(200);
     expect(b.body.dejaEnregistree).toBe(true);
     expect(b.body.commande.reference).toBe(a.body.commande.reference);
     expect((await Subscription.findOne({ vendor: p._id })).paymentHistory).toHaveLength(1);
@@ -47,7 +49,7 @@ describe("Commandes payantes en double", () => {
     const v = await createVehicleDoc({ owner: p._id });
     const a = await appeler(purchaseBoost, p, { vehicleId: String(v._id), tier: "7d", paymentMethod: "virement" });
     const b = await appeler(purchaseBoost, p, { vehicleId: String(v._id), tier: "7d", paymentMethod: "virement" });
-    expect(a.statusCode).toBe(202);
+    expect(a.statusCode).toBe(201);
     expect(b.body.dejaEnregistree).toBe(true);
     expect(b.body.commande.reference).toBe(a.body.commande.reference);
     expect((await Subscription.findOne({ vendor: p._id })).boosts).toHaveLength(1);

@@ -49,7 +49,10 @@ export default function MaFormuleCompte() {
   if (!donnees) return <p aria-busy="true">{t("mfo.chargement")}</p>;
 
   const sub = donnees.subscription;
-  const abonne = !!(sub?.plan && sub.plan !== "free" && sub?.planDetails?.isActive);
+  // Une formule arrivée à sa date de fin n'est plus active, même si rien ne
+  // l'a désactivée (c'est la date qui compte, comme côté serveur).
+  const abonne = !!(sub?.plan && sub.plan !== "free" && sub?.planDetails?.isActive
+    && (!sub.planDetails.endDate || new Date(sub.planDetails.endDate) > new Date()));
   const fondateur = outils.statut === "fondateur";
   return (
     <MaFormule

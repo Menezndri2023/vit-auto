@@ -28,12 +28,14 @@ describe("Règlements dus à VIT AUTO — rendu", () => {
   };
 
   it("partenaire, coordonnées non publiées : aucun RIB, aucune déclaration possible", async () => {
-    // Formule commandée, pas encore facturée (01/01/2027) : annoncée « sur la prochaine facture ».
+    // Formule commandée, pas encore facturée (01/01/2027) : annoncée « sur vos prochaines factures », avec son mois.
     const aFacturer = [{ reference: "VA-ABO-2027-AAAA1111", libelle: "Abonnement Pro — 6 mois", montant: 995, devise: "MAD", le: "2027-01-01T10:00:00Z" }];
     simulerApi({ routes: { "/api/reglements/mine": { coordonnees: { renseignees: false, contact: null }, dues: [FACTURE], reglements: [], aFacturer } } });
     render(<I18nProvider><SommesDuesVitAuto token="t" /></I18nProvider>);
     expect(await screen.findByText(/pas encore publiées/)).toBeTruthy();
-    expect(screen.getByText("Sur votre prochaine facture")).toBeTruthy();
+    expect(screen.getByText("Sur vos prochaines factures")).toBeTruthy();
+    // Mois de facturation affiché par ligne (celui où la commande démarre).
+    expect(document.querySelector("[data-mois-facture]").textContent).toMatch(/facture de janvier 2027/);
     expect(screen.getByText(/Abonnement Pro — 6 mois/)).toBeTruthy();
     expect(screen.getByText(/rien à régler avant/)).toBeTruthy();
     expect(screen.getByText("FACT-2026-000042")).toBeTruthy();

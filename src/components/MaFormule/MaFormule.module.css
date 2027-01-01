@@ -24,6 +24,8 @@
 .note { margin: 2px 0 0; font-size: .78rem; color: #94a3b8; }
 .rentable { margin: 4px 0 0; font-size: .84rem; font-weight: 700; color: #fdba74; }
 
+.echeance { margin: 10px 0 2px; padding: 8px 12px; border-radius: 8px; background: rgba(253, 186, 116, .14); border: 1px solid rgba(253, 186, 116, .45); color: #fff; font-size: .86rem; font-weight: 600; }
+.lienFort { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .actions { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .actions:empty { display: none; }
 .lien { display: inline-flex; align-items: center; min-height: 44px; color: #fdba74; font-weight: 700; text-decoration: none; }

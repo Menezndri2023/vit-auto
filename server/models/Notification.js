@@ -125,6 +125,9 @@ const notificationSchema = new mongoose.Schema({
       "logistique",
       // Modification programmée de la grille de commissions (préavis, 2026-10-30).
       "conditions_tarifaires",
+      // Échéance d'une formule (J-7, J-3, fin ; Offre Fondateur J-30) —
+      // services/rappelsFormules.js (01/01/2027).
+      "formule_echeance",
       // Système
       "system",
       "info",
@@ -219,6 +222,9 @@ export const TYPES_TRANSACTION = new Set([
   "logistique", "employment_request", "employment_response", "pms_devis_accepte",
   // Réclamations (2026-12-13) : ouverture, messages, relance à l'échéance.
   "ie_dispute",
+  // Échéance de formule (01/01/2027) : sans ce rappel, la formule s'arrête
+  // sans que le partenaire l'ait vu venir.
+  "formule_echeance",
 ]);
 notificationSchema.post("save", function (doc) {
   if (doc.skipEmail) return;

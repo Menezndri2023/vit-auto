@@ -51,6 +51,38 @@ describe("Page Tarifs — bouton selon la formule", () => {
     expect(await bouton(/Offert par votre Offre Partenaire/)).toBeDisabled();
   });
 
+  // Échéances (exploitant, 01/01/2027) : « Renouveler » à partir de J-7 pour
+  // une formule payée ; relais du Pro dans les 30 derniers jours de l'offre.
+  const dans = (j) => new Date(Date.now() + j * 864e5).toISOString();
+
+  it("abonné Pro à 10 jours de la fin : pas encore de renouvellement", async () => {
+    partenaire({ plan: "business", statut: "plan", abonnement: { plan: "business", jusquau: dans(10) }, outils: {} });
+    expect(await bouton(/Votre formule/)).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Renouveler ma formule/ })).toBeNull();
+  });
+
+  it("abonné Pro à 6 jours de la fin : « Renouveler ma formule » actif", async () => {
+    partenaire({ plan: "business", statut: "plan", abonnement: { plan: "business", jusquau: dans(6) }, outils: {} });
+    expect(await bouton(/Renouveler ma formule/)).not.toBeDisabled();
+  });
+
+  it("Fondateur à 20 jours de la fin de l'offre : le Pro se commande pour prendre le relais", async () => {
+    partenaire({ plan: "business", statut: "fondateur", fondateurJusquau: dans(20), abonnement: null, outils: {} });
+    expect(await bouton(/Garder l'Espace Pro après l'offre/)).not.toBeDisabled();
+    expect(screen.getByText(/démarre à cette date, sans interruption/)).toBeInTheDocument();
+  });
+
+  it("Fondateur à 60 jours de la fin de l'offre : toujours « offert »", async () => {
+    partenaire({ plan: "business", statut: "fondateur", fondateurJusquau: dans(60), abonnement: null, outils: {} });
+    expect(await bouton(/Offert par votre Offre Partenaire/)).toBeDisabled();
+  });
+
+  it("Fondateur avec relais commandé : bouton inactif et dates du relais", async () => {
+    partenaire({ plan: "business", statut: "fondateur", fondateurJusquau: dans(20), abonnement: { plan: "business", jusquau: dans(200) }, outils: {} });
+    expect(await bouton(/Formule Pro commandée/)).toBeDisabled();
+    expect(screen.getByText(/prend le relais de votre offre le/)).toBeInTheDocument();
+  });
+
   it("client connecté : jamais d'appel aux routes d'abonnement", async () => {
     const c = utilisateurTest("client");
     connecter(c);

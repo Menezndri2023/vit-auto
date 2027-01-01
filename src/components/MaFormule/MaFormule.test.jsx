@@ -56,3 +56,46 @@ describe("Carte « Ma formule » — gratuit qui paie déjà la grille gratuit",
     expect(carte.textContent).toMatch(/Le Pro \(199 DH par mois\) se rembourse dès 3\s980 DH de locations par mois/);
   });
 });
+
+// Échéance (exploitant, 01/01/2027) : une formule s'arrête à sa date de fin
+// sans renouvellement — avertissement et bouton à J-7 (formule payée), à J-30
+// (Offre Partenaire Fondateur, relais du Pro).
+describe("Carte « Ma formule » — échéance proche", () => {
+  beforeEach(() => _reinitialiserCacheOffre());
+  const dans = (j) => new Date(Date.now() + j * 864e5).toISOString();
+  function carte(statut, finLe) {
+    simulerApi({ routes: { "/api/partner-onboarding/availability": { available: false } } });
+    renderPage(<MaFormule statut={statut} plan={statut === "abonne" ? "business" : undefined} finLe={finLe} />, { route: "/profile", path: "/profile" });
+  }
+
+  it("abonné à 5 jours : avertissement et « Renouveler ma formule » vers /plans", async () => {
+    carte("abonne", dans(4.5));
+    const lien = await screen.findByRole("link", { name: /Renouveler ma formule/ }, ATTENTE);
+    expect(lien.getAttribute("href")).toBe("/plans");
+    expect(screen.getByRole("status").textContent).toMatch(/dans 5 jours\. Sans renouvellement, elle s'arrête à cette date/);
+  });
+
+  it("abonné à 1 jour : singulier", async () => {
+    carte("abonne", dans(0.5));
+    expect((await screen.findByRole("status", {}, ATTENTE)).textContent).toMatch(/dans 1 jour\./);
+  });
+
+  it("abonné à 20 jours : rien", async () => {
+    carte("abonne", dans(20));
+    await screen.findByRole("link", { name: /Voir la formule Premium/ }, ATTENTE);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Renouveler/ })).toBeNull();
+  });
+
+  it("Fondateur à 20 jours : avertissement et « Commander la formule Pro »", async () => {
+    carte("offre", dans(19.5));
+    expect(await screen.findByRole("link", { name: /Commander la formule Pro/ }, ATTENTE)).toBeInTheDocument();
+    expect(screen.getByRole("status").textContent).toMatch(/prendra le relais à cette date/);
+  });
+
+  it("Fondateur à 60 jours : rien", async () => {
+    carte("offre", dans(60));
+    await screen.findByRole("link", { name: /outils Pro|Outils Pro/i }, ATTENTE);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

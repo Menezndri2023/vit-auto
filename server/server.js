@@ -1971,6 +1971,8 @@ const startServer = async () => {
     startInvoiceReminderScheduler();
     import("./services/preavisGrilleGratuite.js").then((m) => m.startPreavisGrilleGratuiteScheduler()).catch((e) => logger.error("[Préavis grille gratuite] planificateur :", e.message));
     startFacturationMensuelleScheduler();
+    // Rappels d'échéance des formules (J-7, J-3, fin ; Fondateur J-30) — 01/01/2027.
+    import("./services/rappelsFormules.js").then((m) => m.startRappelsFormulesScheduler()).catch((e) => logger.error("[Rappels formules] planificateur :", e.message));
     startLitigeRelancesScheduler();
     startAvailabilityScheduler();
     startDemoScheduler();

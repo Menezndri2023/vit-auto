@@ -171,7 +171,12 @@ export default function SommesDuesVitAuto({ token }) {
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
             {aFacturer.map((c) => (
               <li key={c.reference} style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", fontSize: ".86rem" }}>
-                <span>{c.libelle} <span style={{ color: "#64748b", fontFamily: "monospace", fontSize: ".78rem" }}>{c.reference}</span></span>
+                <span>
+                  {c.libelle} <span style={{ color: "#64748b", fontFamily: "monospace", fontSize: ".78rem" }}>{c.reference}</span>
+                  {/* Mois de facturation : celui où la commande démarre (un relais
+                      d'Offre Fondateur commandé en janvier pour février → février). */}
+                  {c.le && <span style={{ color: "#64748b", fontSize: ".78rem" }} data-mois-facture> · {t("sdv.factureDe", { mois: new Date(c.le).toLocaleDateString(locale(), { month: "long", year: "numeric" }) })}</span>}
+                </span>
                 <strong>{montant(c.montant, c.devise)}</strong>
               </li>
             ))}

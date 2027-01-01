@@ -5,7 +5,8 @@ import {
   inscrireAuRegistre, commandesAFacturer, suspendueImpaye,
   libelleAbonnement, libelleMiseEnAvant, moisDeFacturation, echeanceDeFacturation,
 } from "../services/finance/facturationFormules.js";
-import { rangDeClassement, fondateurActif } from "../services/fondateur.js";
+import { rangDeClassement, fondateurActif, finOffreFondateur } from "../services/fondateur.js";
+import { RAPPEL_FONDATEUR_JOURS } from "../services/rappelsFormules.js";
 import { LIBELLE_PLAN } from "../constants/planFeatures.js";
 import { PAYMENTS_ENABLED, PAYMENTS_DISABLED_MESSAGE } from "../config/featureFlags.js";
 import { notifyAdmins } from "../utils/notifyAdmins.js";
@@ -158,9 +159,21 @@ export const activatePlan = async (req, res) => {
       return res.status(403).json({ message: "Les formules Pro et Premium sont réservées aux partenaires. Devenez partenaire pour y souscrire.", code: "RESERVE_PARTENAIRES" });
     }
     // Fondateur en cours : l'Espace Pro est déjà offert — le commander le ferait
-    // payer pour rien. Le Premium, au-dessus, reste possible.
+    // payer pour rien. Le Premium, au-dessus, reste possible. Dans les 30
+    // derniers jours de l'offre (01/01/2027), la formule Pro peut être
+    // commandée pour prendre le relais : elle démarre à la fin de l'offre et
+    // figure sur la facture du mois où elle démarre.
+    let debutRelais = null;
     if (planTier === "business" && await fondateurActif(req.user.id || req.user._id)) {
-      return res.status(409).json({ message: "L'Espace Pro vous est déjà offert par l'Offre Partenaire Fondateur : rien à commander.", code: "DEJA_OFFERT" });
+      const finOffre = await finOffreFondateur(req.user.id || req.user._id);
+      const ouvertLe = new Date(finOffre.getTime() - RAPPEL_FONDATEUR_JOURS * 24 * 3600 * 1000);
+      if (Date.now() < ouvertLe.getTime()) {
+        return res.status(409).json({
+          message: `L'Espace Pro vous est déjà offert par l'Offre Partenaire Fondateur jusqu'au ${finOffre.toLocaleDateString("fr-FR")} : rien à commander. Vous pourrez commander la formule Pro à partir du ${ouvertLe.toLocaleDateString("fr-FR")}, pour qu'elle prenne le relais sans interruption.`,
+          code: "DEJA_OFFERT",
+        });
+      }
+      debutRelais = finOffre;
     }
     // Prix fixe de la grille du pays du partenaire (2026-12-03), dans sa
     // devise : la commande est passée, virée et rapprochée dans cette devise.
@@ -226,28 +239,33 @@ export const activatePlan = async (req, res) => {
     // Activation immédiate par le point d'entrée unique (mêmes durées, même
     // prolongation d'une formule en cours, même décompte du code promo) ;
     // la ligne passe à « facture » et non « completed » : rien n'est payé.
-    const r = await activerPlanPaye(sub, commande, { statutFinal: "facture" });
+    const r = await activerPlanPaye(sub, commande, { statutFinal: "facture", debut: debutRelais });
     if (!r.ok) return res.status(409).json({ message: r.message });
     const actif = r.subscription;
     const libelle = libelleAbonnement(planTier, dureeMois);
+    // Facturée le mois où la formule démarre : le relais d'une Offre Fondateur
+    // qui finit en février figure sur la facture de février, pas de janvier.
+    const demarre = new Date(Math.max(maintenant.getTime(), new Date(actif.planDetails.startDate || maintenant).getTime()));
     await inscrireAuRegistre({
       partnerId: actif.vendor, type: "subscription", entreeId: commande._id, montant, devise,
-      reference: commande.reference, libelle, date: maintenant,
+      reference: commande.reference, libelle, date: demarre,
     });
 
     const fin = actif.planDetails.endDate.toLocaleDateString("fr-FR");
-    const mois = moisDeFacturation(maintenant);
+    const mois = moisDeFacturation(demarre);
+    const relais = demarre > maintenant;
     await notifyAdmins(
       "dossier_admin",
       "Nouvel abonnement partenaire",
-      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} a souscrit ${libelle} (${formaterMontant(montant, devise)}), actif jusqu'au ${fin}. Montant inscrit sur sa facture de ${mois}. Annulable dans Finance › Paiements tant qu'il n'est pas facturé.`.trim(),
+      `${req.user.firstName || "Un partenaire"} ${req.user.lastName || ""} a souscrit ${libelle} (${formaterMontant(montant, devise)}), actif ${relais ? `du ${demarre.toLocaleDateString("fr-FR")} (relais de l'Offre Fondateur) ` : ""}jusqu'au ${fin}. Montant inscrit sur sa facture de ${mois}. Annulable dans Finance › Paiements tant qu'il n'est pas facturé.`.trim(),
       "/admin?tab=paiements"
     ).catch(nonBloquant("subscriptionController"));
 
     res.status(201).json({
-      message: montant > 0
-        ? `Votre formule ${LIBELLE_PLAN[planTier] || planTier} est active jusqu'au ${fin}. Le montant (${formaterMontant(montant, devise)}) figurera sur votre facture de ${mois}, à régler avant le ${echeanceDeFacturation(maintenant).toLocaleDateString("fr-FR")}.`
-        : `Votre formule ${LIBELLE_PLAN[planTier] || planTier} est active jusqu'au ${fin}.`,
+      message: (relais
+        ? `Votre formule ${LIBELLE_PLAN[planTier] || planTier} prendra le relais de votre Offre Partenaire Fondateur le ${demarre.toLocaleDateString("fr-FR")} et restera active jusqu'au ${fin}.`
+        : `Votre formule ${LIBELLE_PLAN[planTier] || planTier} est active jusqu'au ${fin}.`)
+        + (montant > 0 ? ` Le montant (${formaterMontant(montant, devise)}) figurera sur votre facture de ${mois}, à régler avant le ${echeanceDeFacturation(demarre).toLocaleDateString("fr-FR")}.` : ""),
       commande: { reference: commande.reference, montant, devise, type: "abonnement", id: String(actif._id), entree: String(commande._id), facturation: "facture_mensuelle", moisFacture: mois },
       subscription: actif,
     });
@@ -664,7 +682,9 @@ async function syncOwnerPlanOnVehicles(vendorId, plan, endDate) {
 // simultanées n'activent jamais deux fois (ni ne décomptent deux fois un code).
 // `statutFinal` : « completed » (paiement reçu — ancien circuit du virement)
 // ou « facture » (commande facturée sur la facture mensuelle, 01/01/2027).
-export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "completed" } = {}) {
+// `debut` (01/01/2027) : date de démarrage future — relais d'une Offre
+// Partenaire Fondateur, commandé dans ses 30 derniers jours.
+export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "completed", debut = null } = {}) {
   const bascule = await Subscription.updateOne(
     { _id: subDoc._id, paymentHistory: { $elemMatch: { _id: entryDoc._id, status: "pending" } } },
     { $set: { "paymentHistory.$.status": statutFinal } }
@@ -682,8 +702,9 @@ export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "complet
   const finEnCours = sub.planDetails?.endDate ? new Date(sub.planDetails.endDate) : null;
   const prolonge = sub.plan === entry.planTier && sub.planDetails?.isActive && !sub.planDetails?.isTrial
     && finEnCours && finEnCours > maintenant;
-  const startDate = prolonge && sub.planDetails.startDate ? new Date(sub.planDetails.startDate) : maintenant;
-  const endDate   = new Date(prolonge ? finEnCours : maintenant);
+  const depart = !prolonge && debut && new Date(debut) > maintenant ? new Date(debut) : maintenant;
+  const startDate = prolonge && sub.planDetails.startDate ? new Date(sub.planDetails.startDate) : depart;
+  const endDate   = new Date(prolonge ? finEnCours : depart);
   endDate.setMonth(endDate.getMonth() + (DUREES_ABONNEMENT.includes(entry.dureeMois) ? entry.dureeMois : 1));
   sub.plan = entry.planTier;
   const devise = entry.devise || "USD";
@@ -711,7 +732,7 @@ export async function activerPlanPaye(subDoc, entryDoc, { statutFinal = "complet
     // de l'Offre Partenaire Fondateur, pas de l'abonnement (décision du
     // 2026-09-09). Annoncer une réduction que le moteur de commission
     // n'applique pas produirait une réclamation à la première facture.
-    message: `Le plan « ${LIBELLE_PLAN[sub.plan] || sub.plan} » est actif jusqu'au ${sub.planDetails.endDate.toLocaleDateString("fr-FR")}${moisOfferts ? ` (dont ${moisOfferts} mois offert${moisOfferts > 1 ? "s" : ""} par parrainage)` : ""} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.`,
+    message: `Le plan « ${LIBELLE_PLAN[sub.plan] || sub.plan} » est actif ${depart > maintenant ? `à partir du ${depart.toLocaleDateString("fr-FR")}, à la fin de votre Offre Partenaire Fondateur, ` : ""}jusqu'au ${sub.planDetails.endDate.toLocaleDateString("fr-FR")}${moisOfferts ? ` (dont ${moisOfferts} mois offert${moisOfferts > 1 ? "s" : ""} par parrainage)` : ""} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.`,
     lien: "/vendor/dashboard?tab=statistiques",
   }).catch((err) => logger.error("notification plan actif (non bloquant) :", err.message));
   // Paiement réellement confirmé — c'est le seul moment où un code promo

@@ -108,6 +108,9 @@ const partnerOnboardingSchema = new mongoose.Schema({
   // du dossier, sinon le badge "🌟 FP" affiché dans l'admin (AdminPanel.jsx) apparaît
   // même sur des brouillons jamais soumis ni examinés.
   isFoundingPartner: { type: Boolean, default: false },
+  // Rappel « fin de l'Offre Partenaire Fondateur dans 30 jours » déjà envoyé
+  // (01/01/2027, services/rappelsFormules.js) : « f30:<fin> ».
+  rappelsEnvoyes: { type: [String], default: [] },
 
   // Retrait de l'offre par l'équipe (adminRetirerOffre) : date, auteur, motif.
   retrait: {

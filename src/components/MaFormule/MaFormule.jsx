@@ -103,6 +103,12 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
   // (DemarragePartenaire disparaît une fois les étapes faites) : le lien vit ici
   // tant que l'offre est ouverte.
   const offre = useOffrePartenaire();
+  // Échéance proche (exploitant, 01/01/2027) : une formule s'arrête à sa date
+  // de fin sans renouvellement — avertissement et bouton à J-7 pour une
+  // formule payée, à J-30 pour l'Offre Partenaire Fondateur (relais du Pro).
+  const joursRestants = finLe ? Math.ceil((new Date(finLe).getTime() - Date.now()) / 864e5) : null;
+  const echeance = joursRestants != null && joursRestants > 0
+    && ((statut === "abonne" && joursRestants <= 7) || (statut === "offre" && joursRestants <= 30));
 
   return (
     <section className={`${styles.carte} ${statut === "gratuit" ? styles.gratuit : styles.pro}`} aria-labelledby="ma-formule-titre" data-ma-formule={statut}>
@@ -150,7 +156,18 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
         </div>
       )}
 
+      {echeance && (
+        <p className={styles.echeance} role="status" data-echeance={statut}>
+          {pluriel(t, statut === "offre" ? "mfo.echeanceOffre" : "mfo.echeanceAbonne", joursRestants, { nom, date: dateFr(finLe, loc) })}
+        </p>
+      )}
+
       <div className={styles.actions}>
+        {echeance && (
+          <Link to="/plans" className={`${styles.lien} ${styles.lienFort}`} data-renouveler>
+            {statut === "offre" ? t("mfo.prendreRelais") : t("mfo.renouveler")}
+          </Link>
+        )}
         {statut === "offre" && <Link to="/vendor/dashboard?tab=statistiques" className={styles.lien}>{t("mfo.outilsPro")}</Link>}
         {statut === "gratuit" && <Link to="/plans" className={styles.lien}>{t("mfo.passerPro")}</Link>}
         {statut === "gratuit" && offre.ouverte && <Link to="/partner-onboarding" className={styles.lien} data-rejoindre-offre>{t("mfo.rejoindre")}</Link>}

@@ -50,7 +50,11 @@ const CLE_COMMISSION = { loueur: "location", vendeur: "vente", exportateur: "imp
 // Avantages affichés avant « Voir les N autres avantages ».
 const AVANTAGES_VISIBLES = 8;
 // Renouvellement proposé dans les 30 derniers jours de la formule (28/12/2026).
-const JOURS_RENOUVELLEMENT = 30;
+// Bouton « Renouveler » d'une formule payée : à partir de J-7 (rappels J-7 et
+// J-3, exploitant 01/01/2027). Offre Partenaire Fondateur : relais du Pro
+// commandable dans ses 30 derniers jours.
+const JOURS_RENOUVELLEMENT = 7;
+const JOURS_RELAIS_FONDATEUR = 30;
 
 const pct = (rate) => rate == null ? "—" : `${Math.round(rate * 1000) / 10} %`;
 
@@ -120,12 +124,16 @@ export default function Plans() {
   // un abonnement) ; null pour un visiteur, un client ou un administrateur.
   const [formuleActuelle, setFormuleActuelle] = useState(null);
   // Fin de l'abonnement PAYÉ en cours : renouvellement proposé dans les
-  // 30 derniers jours (exploitant, 28/12/2026), ajouté à cette date.
+  // 7 derniers jours (exploitant, 01/01/2027), ajouté à cette date.
   const [finAbonnement, setFinAbonnement] = useState(null);
+  // Fondateur : fin de l'offre, et relais du Pro déjà commandé (fin de la
+  // formule payée au-delà de l'offre).
+  const [finOffreFondateur, setFinOffreFondateur] = useState(null);
+  const [relaisCommande, setRelaisCommande] = useState(null);
   // Relu après une commande : la formule est active tout de suite (01/01/2027).
   const [versionFormule, setVersionFormule] = useState(0);
   useEffect(() => {
-    if (!token || user?.role !== "partenaire") { setFormuleActuelle(null); setFinAbonnement(null); return; }
+    if (!token || user?.role !== "partenaire") { setFormuleActuelle(null); setFinAbonnement(null); setFinOffreFondateur(null); setRelaisCommande(null); return; }
     let actif = true;
     fetch("/api/subscriptions/outils", { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
@@ -137,7 +145,12 @@ export default function Plans() {
         if (ab === "exportateur" || (ab === "business" && d.statut !== "fondateur")) {
           setFormuleActuelle(d.abonnement.plan);
           setFinAbonnement(d.abonnement.jusquau || null);
-        } else if (d.statut === "fondateur") setFormuleActuelle("offre");
+        } else if (d.statut === "fondateur") {
+          setFormuleActuelle("offre");
+          setFinOffreFondateur(d.fondateurJusquau || null);
+          const relais = ab === "business" && d.fondateurJusquau && new Date(d.abonnement.jusquau) > new Date(d.fondateurJusquau);
+          setRelaisCommande(relais ? d.abonnement.jusquau : null);
+        }
         // Ancien Essentiel (individuel_plus) : plus vendu, rien à marquer.
         else if (d.statut === "plan") setFormuleActuelle(["free", "business", "exportateur"].includes(d.plan ?? "free") ? (d.plan ?? "free") : null);
       })
@@ -277,6 +290,19 @@ export default function Plans() {
       if (fin - new Date() <= JOURS_RENOUVELLEMENT * 86400000) {
         const date = fin.toLocaleDateString(lang === "zh" ? "zh-Hans" : lang, { day: "numeric", month: "long", year: "numeric" });
         return { ...plan, cta: t("plans.renew"), ctaDisabled: false, noteRenouvellement: t("plans.renewNote", { date }) };
+      }
+    }
+    // Fondateur : dans les 30 derniers jours de l'offre, le Pro se commande
+    // pour prendre le relais à la fin de l'offre (01/01/2027).
+    if (plan.id === "business" && formuleActuelle === "offre" && finOffreFondateur) {
+      const finOffre = new Date(finOffreFondateur);
+      const date = finOffre.toLocaleDateString(lang === "zh" ? "zh-Hans" : lang, { day: "numeric", month: "long", year: "numeric" });
+      if (relaisCommande) {
+        const jusqua = new Date(relaisCommande).toLocaleDateString(lang === "zh" ? "zh-Hans" : lang, { day: "numeric", month: "long", year: "numeric" });
+        return { ...plan, cta: t("plans.relayOrdered"), ctaDisabled: true, noteRenouvellement: t("plans.relayOrderedNote", { date, jusqua }) };
+      }
+      if (finOffre - new Date() <= JOURS_RELAIS_FONDATEUR * 86400000) {
+        return { ...plan, cta: t("plans.takeOver"), ctaDisabled: false, noteRenouvellement: t("plans.takeOverNote", { date }) };
       }
     }
     const cta = RANG[plan.id] < rangActuel ? t("plans.includedInPro")

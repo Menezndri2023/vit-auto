@@ -47,6 +47,11 @@ const subscriptionSchema = new mongoose.Schema({
   // enchaînerait les essais et n'aurait aucune raison de payer.
   trialUsedAt: { type: Date, default: null },
 
+  // Rappels d'échéance déjà envoyés (01/01/2027, services/rappelsFormules.js) :
+  // « j7:<fin> », « j3:<fin> », « fin:<fin> ». La clé porte la date de fin :
+  // un renouvellement (nouvelle date) rouvre les rappels de la nouvelle période.
+  rappelsEnvoyes: { type: [String], default: [] },
+
   // ── Parrainage ───────────────────────────────────────────────────────────
   // Mois gagnés en amenant d'autres partenaires, en attente d'application.
   // Stockés plutôt qu'appliqués immédiatement : un parrain sans abonnement

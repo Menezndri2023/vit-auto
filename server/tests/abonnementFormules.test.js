@@ -4,6 +4,9 @@ import { verdictsOutils } from "../services/planAccess.js";
 import { sommesDuesDuPartenaire } from "../services/finance/reglementsVitAuto.js";
 import Subscription from "../models/Subscription.js";
 import Notification from "../models/Notification.js";
+import CommissionLedger from "../models/CommissionLedger.js";
+import { finOffreFondateur } from "../services/fondateur.js";
+import { moisDeFacturation } from "../services/finance/facturationFormules.js";
 import { createUser, rendreFondateur } from "./helpers/fixtures.js";
 import { mockReqRes } from "./helpers/mockReqRes.js";
 
@@ -48,6 +51,32 @@ describe("Formules Pro et Premium — demande d'abonnement", () => {
     expect(pro.statusCode).toBe(409);
     expect(pro.body.code).toBe("DEJA_OFFERT");
     expect((await commander(f, { planTier: "exportateur" })).statusCode).toBe(201);
+  });
+
+  it("Fondateur dans les 30 derniers jours : le Pro se commande et prend le relais à la fin de l'offre", async () => {
+    const f = await createUser({ role: "partenaire", country: "MA" });
+    // Offre de 12 mois signée il y a 12 mois moins 10 jours : elle finit dans 10 jours.
+    await rendreFondateur(f, { signeLe: new Date(Date.now() - (12 * 30.4375 - 10) * JOUR) });
+    const finOffre = await finOffreFondateur(f._id);
+    const res = await commander(f, { dureeMois: 6 });
+    expect(res.statusCode).toBe(201);
+    expect(res.body.message).toMatch(/prendra le relais de votre Offre Partenaire Fondateur le/);
+    const pd = (await Subscription.findOne({ vendor: f._id }).lean()).planDetails;
+    expect(new Date(pd.startDate).getTime()).toBe(finOffre.getTime());
+    const attendu = new Date(finOffre); attendu.setMonth(attendu.getMonth() + 6);
+    expect(new Date(pd.endDate).getTime()).toBe(attendu.getTime());
+    // Facturée le mois où elle démarre, pas le mois de la commande.
+    const ligne = await CommissionLedger.findOne({ partnerId: f._id, transactionType: "subscription" }).lean();
+    expect(new Date(ligne.createdAt).getTime()).toBe(finOffre.getTime());
+    expect(res.body.commande.moisFacture).toBe(moisDeFacturation(finOffre));
+  });
+
+  it("Fondateur à plus de 30 jours de la fin : refus qui donne la date d'ouverture du relais", async () => {
+    const f = await createUser({ role: "partenaire", country: "MA" });
+    await rendreFondateur(f, { signeLe: new Date(Date.now() - 100 * JOUR) });
+    const res = await commander(f);
+    expect(res.statusCode).toBe(409);
+    expect(res.body.message).toMatch(/Vous pourrez commander la formule Pro à partir du \d{2}\/\d{2}\/\d{4}/);
   });
 
   it("renouvellement de la même formule : s'ajoute à la fin en cours, aucun jour perdu", async () => {
