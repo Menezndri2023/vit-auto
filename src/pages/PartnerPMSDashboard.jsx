@@ -11,7 +11,7 @@ import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useCurrency } from "../context/CurrencyContext";
-import { AlertTriangle, BarChart3, Car, CheckCircle2, Eye, FileText, Globe, Lock, MousePointerClick, Package, Rocket, Save, Send, ShieldCheck, Star, Store, Target, Trash2, TrendingUp, Trophy, XCircle, Zap } from "lucide-react";
+import { AlertTriangle, Car, CheckCircle2, Eye, FileText, Globe, Lock, MousePointerClick, Rocket, Save, Send, ShieldCheck, Star, Store, Target, Trash2, Trophy, Zap } from "lucide-react";
 import styles from "./PartnerPMSDashboard.module.css";
 import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
 import { useOutils } from "../hooks/useOutils";
@@ -918,7 +918,9 @@ export function PerformanceSection({ token, user }) {
     { label:t("pms.p.completion"),       val:data.completionRate,   color:"#059669", icon:<CheckCircle2 size={18} aria-hidden="true" /> },
     { label:t("pms.p.conversion"), val:data.conversionRate,   color:"#3b82f6", icon:<Target size={18} aria-hidden="true" /> },
     { label:t("pms.p.acceptation"), val:data.quoteRate,        color:"#33508f", icon:<FileText size={18} aria-hidden="true" /> },
-    { label:t("pms.p.annulation"), val:100 - data.cancellationRate, color:"#f59e0b", icon:<Zap size={18} aria-hidden="true" /> },
+    // Relevé du 01/01/2027 : la carte affichait « 100 − taux », soit 100 %
+    // d'annulation pour un partenaire qui n'en a aucune. On montre le taux réel.
+    { label:t("pms.p.annulation"), val:Number(data.cancellationRate) || 0, color:"#f59e0b", icon:<Zap size={18} aria-hidden="true" /> },
   ];
 
   return (
@@ -1035,9 +1037,14 @@ export function PerformanceSection({ token, user }) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// SECTION: ANALYTICS
+// TENDANCE DES PROSPECTS — dans Mon espace › Statistiques (01/01/2027)
 // ══════════════════════════════════════════════════════════════════════════════
-export function AnalyticsSection({ token }) {
+// Une seule vue des statistiques : l'ancienne vue « Résumé » répétait les
+// chiffres du score de confiance (prospects gagnés, devis acceptés) et du
+// tableau de bord (commandes, véhicules en ligne), et renvoyait aux
+// statistiques publiques du site. Ne reste que ce qui n'existe nulle part
+// ailleurs : les prospects par pays et leur évolution sur six mois.
+export function TendancesProspects({ token }) {
   const { t } = useI18n();
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
@@ -1046,41 +1053,22 @@ export function AnalyticsSection({ token }) {
     API("/overview", token).then((r) => r.ok ? r.json() : null).then(setData).finally(() => setLoading(false));
   }, [token]);
 
-  if (loading) return <div className={styles.loader}>{t("pms.a.chargement")}</div>;
+  if (loading) return <div className={styles.loader}>{t("pms.chargement")}</div>;
 
+  const parPays = Object.entries(data?.leadsByCountry || {});
+  const mensuel = data?.monthlyLeads || [];
   return (
-    <div className={styles.section}>
+    <div className={styles.section} data-tendances-prospects>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}><BarChart3 size={18} aria-hidden="true" /> {t("pms.q.analytics")}</h2>
+        <h2 className={styles.sectionTitle}><Target size={18} aria-hidden="true" /> {t("opx.tendances")}</h2>
       </div>
 
-      {/* KPIs détaillés */}
-      <div className={styles.analyticsGrid}>
-        {[
-          { label:t("pms.k.leadsTotaux"),          val:data?.leadsStats?.total || 0,       icon:<Target size={18} aria-hidden="true" />, color:"#3b82f6" },
-          { label:t("pms.k.leadsGagnes"),          val:data?.leadsStats?.gagne || 0,       icon:<CheckCircle2 size={18} aria-hidden="true" />, color:"#059669" },
-          { label:t("pms.a.perdus"),          val:data?.leadsStats?.perdu || 0,       icon:<XCircle size={18} aria-hidden="true" />, color:"#dc2626" },
-          { label:t("pms.a.conversion"),    val:`${data?.leadsStats?.conversionRate || 0}%`, icon:<TrendingUp size={18} aria-hidden="true" />, color:"#059669" },
-          { label:t("pms.a.devisCrees"),           val:data?.quotesStats?.total || 0,      icon:<FileText size={18} aria-hidden="true" />, color:"#33508f" },
-          { label:t("pms.p.devisAcceptes"),        val:data?.quotesStats?.accepte || 0,    icon:<CheckCircle2 size={18} aria-hidden="true" />, color:"#059669" },
-          { label:t("pms.q.commandes"),             val:data?.bookings?.total || 0,         icon:<Package size={18} aria-hidden="true" />, color:"#f59e0b" },
-          { label:t("pms.a.enLigne"),    val:data?.vehicles?.available || 0,     icon:<Car size={18} aria-hidden="true" />, color:"#0891b2" },
-        ].map((k) => (
-          <div key={k.label} className={styles.analyticKpi}>
-            <span className={styles.analyticIcon}><Ico e={k.icon} /></span>
-            <span className={styles.analyticVal} style={{ color:k.color }}>{k.val}</span>
-            <span className={styles.analyticLabel}>{k.label}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* Leads par pays */}
       <h3 className={styles.analyticsSubTitle}>{t("pms.a.repartition")}</h3>
       <div className={styles.countryList}>
-        {Object.entries(data?.leadsByCountry || {}).length === 0 ? (
+        {parPays.length === 0 ? (
           <p className={styles.emptyHint}>{t("pms.a.aucun")}</p>
-        ) : Object.entries(data?.leadsByCountry || {}).sort(([,a],[,b]) => b - a).map(([country, count]) => {
-          const max = Math.max(...Object.values(data.leadsByCountry || {}).map(Number));
+        ) : parPays.sort(([,a],[,b]) => b - a).map(([country, count]) => {
+          const max = Math.max(...parPays.map(([, n]) => Number(n)));
           return (
             <div key={country} className={styles.countryRow}>
               <span className={styles.countryName}><Globe size={18} aria-hidden="true" /> {country}</span>
@@ -1093,27 +1081,26 @@ export function AnalyticsSection({ token }) {
         })}
       </div>
 
-      {/* Graphique mensuel */}
-      <h3 className={styles.analyticsSubTitle}>{t("pms.a.mois")}</h3>
-      <div className={styles.chartArea}>
-        {(data?.monthlyLeads || []).map((m) => {
-          const max = Math.max(...(data?.monthlyLeads || []).map((x) => x.count), 1);
-          return (
-            <div key={m.month} className={styles.chartBarWrap}>
-              <span className={styles.chartVal}>{m.count}</span>
-              <div className={styles.chartBarCol}>
-                <div className={styles.chartBar} style={{ height:`${(m.count / max) * 100}%` }} />
-              </div>
-              <span className={styles.chartMonth}>{m.month}</span>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Lien stats admin */}
-      <div style={{ marginTop:24 }}>
-        <Link to="/stats" className={styles.btnSecondary}>{t("pms.a.stats")}</Link>
-      </div>
+      {/* Graphique seulement s'il y a au moins un prospect sur la période. */}
+      {mensuel.some((m) => m.count > 0) && (
+        <>
+          <h3 className={styles.analyticsSubTitle}>{t("pms.a.mois")}</h3>
+          <div className={styles.chartArea}>
+            {mensuel.map((m) => {
+              const max = Math.max(...mensuel.map((x) => x.count), 1);
+              return (
+                <div key={m.month} className={styles.chartBarWrap}>
+                  <span className={styles.chartVal}>{m.count}</span>
+                  <div className={styles.chartBarCol}>
+                    <div className={styles.chartBar} style={{ height:`${(m.count / max) * 100}%` }} />
+                  </div>
+                  <span className={styles.chartMonth}>{m.month}</span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }

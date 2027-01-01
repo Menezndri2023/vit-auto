@@ -35,7 +35,7 @@ describe("redirections de l'espace partenaire", () => {
     ["/partner-pms", "/vendor/dashboard?tab=statistiques"],
     ["/partner-pms?section=leads", "/vendor/dashboard?tab=prospects"],
     ["/partner-pms?section=quotes", "/vendor/dashboard?tab=prospects&vue=devis"],
-    ["/partner-pms?section=analytics", "/vendor/dashboard?tab=prospects&vue=resume"],
+    ["/partner-pms?section=analytics", "/vendor/dashboard?tab=statistiques"],
     ["/partner-pms?section=showroom", "/vendor/dashboard?tab=vitrine"],
     ["/partner-pms?section=performance", "/vendor/dashboard?tab=statistiques"],
     ["/partner-pms?section=company", "/vendor/dashboard?tab=entreprises"],

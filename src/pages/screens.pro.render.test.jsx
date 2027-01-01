@@ -35,6 +35,9 @@ describe("Espace Pro — rendu", () => {
     for (const libelle of [/Prospects et devis/, /Vitrine/, /Statistiques/, /Équipe/, /^API/, /Assistance/]) {
       expect(nav.getByRole("button", { name: libelle })).toBeTruthy();
     }
+    // Une seule vue des statistiques (01/01/2027) : tendance des prospects et
+    // score de confiance sous les statistiques d'annonces.
+    expect(await screen.findByText("Vos prospects : pays et évolution", undefined, { timeout: 5000 })).toBeTruthy();
   });
 
   it("s'affiche pour un partenaire abonné, sans exception", async () => {

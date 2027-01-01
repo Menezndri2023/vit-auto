@@ -43,7 +43,9 @@ describe("Mon espace — groupe Outils Pro", () => {
     // Vocabulaire unique (01/01/2027) : « prospects », jamais « lead(s) ».
     expect(document.querySelector("[data-outil-pro]").textContent).not.toMatch(/\blead/i);
     // Sous-vues des prospects.
-    for (const nom of ["Mes prospects", "Devis", "Résumé"]) expect(screen.getByRole("button", { name: nom })).toBeTruthy();
+    for (const nom of ["Mes prospects", "Devis"]) expect(screen.getByRole("button", { name: nom })).toBeTruthy();
+    // Plus de vue « Résumé » : une seule vue des statistiques (01/01/2027).
+    expect(screen.queryByRole("button", { name: "Résumé" })).toBeNull();
   });
 
   it("en arabe : liste des prospects traduite (statut, urgence, filtres)", async () => {
@@ -74,6 +76,9 @@ describe("Mon espace — groupe Outils Pro", () => {
     expect(nav.queryByRole("button", { name: /^API/ })).toBeNull();
     expect(nav.getByRole("button", { name: /Vitrine/ })).toBeTruthy();
     expect(nav.getByRole("button", { name: /Assistance/ })).toBeTruthy();
+    // Sans prospects, pas de tendance des prospects dans ses statistiques.
+    await new Promise((r) => setTimeout(r, 100));
+    expect(document.querySelector("[data-tendances-prospects]")).toBeNull();
   });
 
   it("notification « nouveau prospect » (?lead=) : la fiche du prospect s'ouvre", async () => {

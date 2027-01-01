@@ -85,7 +85,7 @@ export function outilsProDuPartenaire(user) {
 const ONGLET_PRO_VERS = { stats: "statistiques", equipe: "equipe", api: "api", support: "assistance", outils: "prospects" };
 // /partner-pms?section=…
 const SECTION_PMS_VERS = {
-  leads: "prospects", quotes: "prospects&vue=devis", analytics: "prospects&vue=resume",
+  leads: "prospects", quotes: "prospects&vue=devis", analytics: "statistiques",
   showroom: "vitrine", performance: "statistiques", home: "statistiques",
   company: "entreprises", fleet: "annonces",
 };

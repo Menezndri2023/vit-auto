@@ -34,6 +34,9 @@ describe("Partenaire validé : plus aucune démarche affichée comme due", () =>
     ouvrir(<PerformanceSection token="jeton-de-test" user={partenaire} />, "/vendor/dashboard?tab=statistiques", "/vendor/dashboard", VALIDE, PERF);
     await waitFor(() => expect(screen.getByText(/Compte vérifié : vos documents sont complets/)).toBeInTheDocument(), ATTENTE);
     expect(screen.queryByRole("link", { name: /Compléter mon dossier/ })).toBeNull();
+    // Taux d'annulation réel (5 %), plus « 100 − taux » (relevé du 01/01/2027).
+    const carte = screen.getByText(/Taux d'annulation/).parentElement;
+    expect(carte.textContent).toMatch(/^5%/);
   });
 
   it("score de confiance : renvoi au dossier tant que des pièces manquent", async () => {

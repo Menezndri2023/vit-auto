@@ -207,7 +207,7 @@ const outilsAvancesPartenaire = {
   "pms.p.completion": { fr: "Taux de complétion", en: "Completion rate", ar: "نسبة الإنجاز", es: "Tasa de finalización", zh: "完成率" },
   "pms.p.conversion": { fr: "Taux de conversion des prospects", en: "Lead conversion rate", ar: "نسبة تحويل العملاء المحتملين", es: "Tasa de conversión de clientes potenciales", zh: "线索转化率" },
   "pms.p.acceptation": { fr: "Taux d'acceptation devis", en: "Quote acceptance rate", ar: "نسبة قبول عروض الأسعار", es: "Tasa de aceptación de presupuestos", zh: "报价接受率" },
-  "pms.p.annulation": { fr: "Taux d'annulation (bas=bon)", en: "Cancellation rate (low = good)", ar: "نسبة الإلغاء (المنخفضة أفضل)", es: "Tasa de cancelación (baja = buena)", zh: "取消率（越低越好）" },
+  "pms.p.annulation": { fr: "Taux d'annulation (bas = bon)", en: "Cancellation rate (low = good)", ar: "نسبة الإلغاء (المنخفضة أفضل)", es: "Tasa de cancelación (baja = buena)", zh: "取消率（越低越好）" },
   "pms.p.titre": { fr: "Trust Center & Performance", en: "Trust Center & performance", ar: "مركز الثقة والأداء", es: "Trust Center y rendimiento", zh: "信任中心与表现" },
   "pms.p.tempsReel": { fr: "Score calculé en temps réel par VIT AUTO", en: "Score calculated in real time by VIT AUTO", ar: "مؤشر تحسبه VIT AUTO في الوقت الفعلي", es: "Puntuación calculada en tiempo real por VIT AUTO", zh: "由 VIT AUTO 实时计算的评分" },
   "pms.p.scoreTitre": { fr: "Score de confiance VIT AUTO", en: "VIT AUTO trust score", ar: "مؤشر الثقة لدى VIT AUTO", es: "Puntuación de confianza de VIT AUTO", zh: "VIT AUTO 信任评分" },

@@ -6,8 +6,9 @@ import { useI18n } from "../../context/I18nContext";
 import { useOutils } from "../../hooks/useOutils";
 import { useAppelPro } from "../../hooks/useAppelPro";
 import VerrouPanneau from "../VerrouOutil/VerrouPanneau.jsx";
-import { LeadsSection, QuotesSection, ShowroomSection, PerformanceSection, AnalyticsSection } from "../../pages/PartnerPMSDashboard.jsx";
+import { LeadsSection, QuotesSection, ShowroomSection, PerformanceSection, TendancesProspects } from "../../pages/PartnerPMSDashboard.jsx";
 import { Statistiques, Equipe, ClesApi, Assistance } from "../../pages/VendorPro.jsx";
+import { outilsProDuPartenaire } from "../../constants/espacePartenaire";
 import styles from "./OutilsProEspace.module.css";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -20,7 +21,9 @@ import styles from "./OutilsProEspace.module.css";
 // (`maFlotte`, VerrouPanneau), chaque outil de l'ancienne page Outils Pro
 // garde le refus du serveur, qui nomme la formule qui l'ouvre.
 
-const VUES_PROSPECTS = ["prospects", "devis", "resume"];
+// La tendance des prospects (ex-« Résumé ») est dans l'onglet Statistiques :
+// une seule vue des statistiques (01/01/2027).
+const VUES_PROSPECTS = ["prospects", "devis"];
 
 // Verrou de l'ancienne page « Ma flotte » : même panneau, même contenu.
 // `discret` : rien à la place (un autre verrou de la même formule est déjà
@@ -72,7 +75,7 @@ function Prospects({ token, showToast }) {
             {t(`opx.v.${v}`)}
           </button>
         ))}
-        {businesses.length > 1 && vue !== "resume" && (
+        {businesses.length > 1 && (
           <select className={styles.entites} value={businessId} onChange={(e) => setBusinessId(e.target.value)} aria-label={t("pms.m.filtrer")}>
             <option value="">{t("pms.m.toutes")}</option>
             {businesses.map((b) => <option key={b._id} value={b._id}>{b.companyName}</option>)}
@@ -81,7 +84,6 @@ function Prospects({ token, showToast }) {
       </div>
       {vue === "prospects" && <LeadsSection token={token} showToast={showToast} businessId={businessId} businesses={businesses} leadInitial={leadInitial} />}
       {vue === "devis" && <QuotesSection token={token} showToast={showToast} businessId={businessId} businesses={businesses} />}
-      {vue === "resume" && <AnalyticsSection token={token} />}
     </>
   );
 }
@@ -100,6 +102,9 @@ export default function OutilsProEspace({ onglet }) {
       {onglet === "statistiques" && (
         <>
           <Statistiques appel={appel} token={token} />
+          {/* Une seule vue des statistiques (01/01/2027) : annonces, puis
+              prospects (métiers qui en ont), puis score de confiance. */}
+          {outilsProDuPartenaire(user).includes("prospects") && <SousVerrouFlotte discret><TendancesProspects token={token} /></SousVerrouFlotte>}
           <SousVerrouFlotte discret><PerformanceSection token={token} user={user} /></SousVerrouFlotte>
         </>
       )}
