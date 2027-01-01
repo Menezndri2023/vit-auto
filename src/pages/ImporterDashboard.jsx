@@ -837,7 +837,7 @@ export default function ImporterDashboard() {
                     <div>
                       <strong>{t("ied.v.refusee")}</strong>
                       {profile.rejectionReason && <p>{t("ied.v.motif")} {profile.rejectionReason}</p>}
-                      <Link to="/vendor/pro?onglet=support" className={styles.btnPrimary}>{t("ied.v.support")}</Link>
+                      <Link to="/vendor/dashboard?tab=assistance" className={styles.btnPrimary}>{t("ied.v.support")}</Link>
                     </div>
                   </div>
                 ) : profile ? (

@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest, surveillerErreurs, MOTIFS_DE_PLANTAGE } from "../test/renderPage";
 
-import VendorPro from "./VendorPro";
+import VendorDashboard from "./VendorDashboard";
+import { oublierOutils } from "../hooks/useOutils";
 import Plans from "./Plans";
 
-// Espace Pro — les quatre avantages d'abonnement réunis sur un écran.
+// Outils Pro — les avantages d'abonnement réunis dans Mon espace (onglets du
+// groupe « Outils Pro » depuis le 01/01/2027, un seul espace partenaire).
 //
 // Le cas qui compte est le PREMIER : un partenaire sans abonnement. C'est
 // l'état de tous les comptes en production aujourd'hui, et l'écran doit y
@@ -14,7 +16,7 @@ import Plans from "./Plans";
 
 describe("Espace Pro — rendu", () => {
   let erreurs;
-  beforeEach(() => { erreurs = surveillerErreurs(); });
+  beforeEach(() => { erreurs = surveillerErreurs(); oublierOutils(); });
 
   const verifier = (nom) => {
     const plantages = erreurs.filter((e) => MOTIFS_DE_PLANTAGE.test(e));
@@ -22,19 +24,20 @@ describe("Espace Pro — rendu", () => {
     expect(screen.queryByText(/Une erreur s'est produite/i), `${nom} : ErrorBoundary déclenché`).toBeNull();
   };
 
-  it("s'affiche pour un partenaire sans abonnement", () => {
+  it("s'affiche pour un partenaire sans abonnement", async () => {
     connecter(utilisateurTest("partenaire"));
-    renderPage(<VendorPro />, { route: "/vendor/pro" });
+    renderPage(<VendorDashboard />, { route: "/vendor/dashboard?tab=statistiques", path: "/vendor/dashboard" });
+    // Les onglets sont présents dès l'ouverture : c'est ce qui donne au
+    // non-abonné une raison de s'abonner.
+    await screen.findByRole("button", { name: /Statistiques/ }, { timeout: 5000 });
     verifier("Outils Pro");
-    expect(screen.getByRole("heading", { name: /Outils Pro/i })).toBeTruthy();
-    // Les quatre onglets sont présents dès le premier rendu : c'est ce qui
-    // donne au non-abonné une raison de s'abonner.
-    for (const libelle of [/Statistiques/, /Équipe/, /Accès API/, /Assistance/, /Ma flotte/]) {
-      expect(screen.getByRole("tab", { name: libelle })).toBeTruthy();
+    const nav = within(document.querySelector("nav"));
+    for (const libelle of [/Prospects et devis/, /Vitrine/, /Statistiques/, /Équipe/, /^API/, /Assistance/]) {
+      expect(nav.getByRole("button", { name: libelle })).toBeTruthy();
     }
   });
 
-  it("s'affiche pour un partenaire abonné, sans exception", () => {
+  it("s'affiche pour un partenaire abonné, sans exception", async () => {
     simulerApi({
       user: utilisateurTest("partenaire"),
       routes: {
@@ -43,8 +46,9 @@ describe("Espace Pro — rendu", () => {
       },
     });
     connecter(utilisateurTest("partenaire"));
-    renderPage(<VendorPro />, { route: "/vendor/pro" });
-    verifier("Espace Pro abonné");
+    renderPage(<VendorDashboard />, { route: "/vendor/dashboard?tab=equipe", path: "/vendor/dashboard" });
+    await screen.findByRole("button", { name: /Équipe/ }, { timeout: 5000 });
+    verifier("Outils Pro abonné");
   });
 
   it("la page Tarifs n'annonce plus de fonctionnalité « bientôt »", () => {

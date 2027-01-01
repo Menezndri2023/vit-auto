@@ -41,7 +41,7 @@ function depuisLead(l) {
     statut: l.status, libelleStatut: l.status, etape: ETAPE_LEAD[l.status] || "en_cours",
     commissionVitAuto: false,
     prochaineRelance: l.nextFollowUpAt || null,
-    lien: `/partner-pms?lead=${l._id}`,
+    lien: `/vendor/dashboard?tab=prospects&lead=${l._id}`,
     partenaire: l.partnerId, createdAt: l.createdAt,
   };
 }

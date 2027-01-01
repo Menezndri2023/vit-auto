@@ -668,7 +668,7 @@ export async function activerPlanPaye(subDoc, entryDoc) {
     // 2026-09-09). Annoncer une réduction que le moteur de commission
     // n'applique pas produirait une réclamation à la première facture.
     message: `Le plan « ${LIBELLE_PLAN[sub.plan] || sub.plan} » est actif jusqu'au ${sub.planDetails.endDate.toLocaleDateString("fr-FR")}${moisOfferts ? ` (dont ${moisOfferts} mois offert${moisOfferts > 1 ? "s" : ""} par parrainage)` : ""} : classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire.`,
-    lien: "/vendor/pro",
+    lien: "/vendor/dashboard?tab=statistiques",
   }).catch((err) => logger.error("notification plan actif (non bloquant) :", err.message));
   // Paiement réellement confirmé — c'est le seul moment où un code promo
   // éventuel est décompté (voir redeemDiscountCode/pricingEngine.js).

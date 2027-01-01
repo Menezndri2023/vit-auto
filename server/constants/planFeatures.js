@@ -73,7 +73,7 @@ export const FEATURE_MIN_PLAN = {
   lienCourtVitrine:  "business",
   // Découpage des formules (exploitant 31/12/2026) : le Gratuit garde ce qu'il
   // faut pour traiter son métier ; ces outils de gestion ouvrent au Pro.
-  maFlotte:          "business",        // espace « Ma flotte » (/partner-pms), hors accord Fondateur et dossier
+  maFlotte:          "business",        // ex-« Ma flotte » : prospects/devis, vitrine, score (onglets Outils Pro de Mon espace)
   fichierClients:    "business",        // onglet Clients (fichier et historique des clients)
   multiEntreprises:  "business",        // plusieurs entreprises — le Gratuit garde la sienne
   // Plusieurs prix pour un même véhicule d'export, un par Incoterm (FOB, CIF,

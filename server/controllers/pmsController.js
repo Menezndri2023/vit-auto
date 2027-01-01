@@ -626,7 +626,7 @@ export async function respondPublicQuote(req, res) {
         type: action === "accept" ? "pms_devis_accepte" : "system",
         titre: action === "accept" ? "✅ Devis accepté" : "❌ Devis refusé",
         message: `${quote.buyer?.name || "L'acheteur"} a ${action === "accept" ? "accepté" : "refusé"} le devis ${quote.quoteNumber}.`,
-        lien: "/partner-pms",
+        lien: "/vendor/dashboard?tab=prospects&vue=devis",
       };
       const quoteRespNotifDoc = await Notification.create({ user: quote.partnerId, ...quoteRespNotif });
       if (action === "accept") {

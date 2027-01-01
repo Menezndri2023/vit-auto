@@ -14,6 +14,7 @@ import styles from "./Profile.module.css";
 import { lireDocument } from "../utils/compresserDocument";
 import { montantEnUSD } from "../utils/prixAnnonce";
 import MaFormuleCompte from "../components/MaFormule/MaFormuleCompte.jsx";
+import AccordFondateur from "../components/AccordFondateur/AccordFondateur.jsx";
 import { dateLangue } from "../utils/localeLangue";
 
 // ── Statuts des réservations / commandes ───────────────────
@@ -950,6 +951,8 @@ const Profile = () => {
           {activeTab === "formule" && isPartner && (
             <section className={styles.section}>
               <MaFormuleCompte />
+              {/* Accord Partenaire Fondateur (ex-« Ma flotte », 01/01/2027). */}
+              <AccordFondateur />
             </section>
           )}
 

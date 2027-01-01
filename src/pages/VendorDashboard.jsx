@@ -4,9 +4,9 @@ import { villesDuPays, zonesProposees } from "../constants/villes";
 import DemarragePartenaire from "../components/DemarragePartenaire/DemarragePartenaire";
 import MissionsChauffeur from "../components/MissionsChauffeur/MissionsChauffeur";
 import BandeauValidation from "../components/BandeauValidation/BandeauValidation";
-import { FileSpreadsheet, Star, RefreshCw, LayoutDashboard, ClipboardList, Target, Sailboat, Wrench, CarFront, Building2, CalendarDays, Users, Wallet, Ticket, Hourglass, Rocket, Flag, Banknote, AlertTriangle, Baby, Ban, BarChart3, Bell, BookOpen, Briefcase, Camera, Car, CheckCircle2, Clock, Compass, CreditCard, DollarSign, FileText, Globe, Hand, HandCoins, Handshake, IdCard, Inbox, Landmark, Mail, MailOpen, MapPin, MessageCircle, MessageSquare, Navigation, OctagonAlert, Package, PenLine, Pencil, Phone, Plane, Plus, Radio, Receipt, Repeat, Route, Save, Search, Settings, Shield, Ship, Snowflake, Sprout, Sun, Tag, Timer, Trash2, TrendingUp, Trophy, Truck, UserRound, Waves, XCircle, Zap, Pause, Play, Lock } from "lucide-react";
+import { FileSpreadsheet, Star, RefreshCw, LayoutDashboard, ClipboardList, Target, Sailboat, Wrench, CarFront, Building2, CalendarDays, Users, Wallet, Ticket, Hourglass, Rocket, Flag, Banknote, AlertTriangle, Baby, Ban, BarChart3, Bell, BookOpen, Briefcase, Camera, Car, CheckCircle2, Clock, Compass, CreditCard, DollarSign, FileText, Globe, Hand, HandCoins, Handshake, IdCard, Inbox, Landmark, Mail, MailOpen, MapPin, MessageCircle, MessageSquare, Navigation, OctagonAlert, Package, PenLine, Pencil, Phone, Plane, Plus, Radio, Receipt, Repeat, Route, Save, Search, Settings, Shield, Ship, Snowflake, Sprout, Sun, Tag, Timer, Trash2, TrendingUp, Trophy, Truck, UserRound, Waves, XCircle, Zap, Pause, Play, Lock, Store, KeyRound, LifeBuoy, UsersRound } from "lucide-react";
 import BandeauActivation from "../components/BandeauActivation/BandeauActivation";
-import { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from "react";
 import { useOngletVisible } from "../hooks/useOngletVisible";
 import { useAuth } from "../context/AuthContext";
 import { ETAPES_CHAUFFEUR, tropTot } from "../constants/parcoursChauffeur";
@@ -41,10 +41,13 @@ import { LICENSE_CATEGORIES, LICENSE_CATEGORY_LABELS } from "../constants/licens
 import { ACTIVITY_TYPES, ACTIVITY_TYPE_LABELS, ACTIVITY_TYPE_ICONS, ACTIVITY_PRICE_UNITS, isWeatherDependent } from "../constants/activityTypes";
 import { PART_CATEGORY_LABELS, PART_CATEGORY_ICONS, PART_CONDITIONS, PART_CONDITION_LABELS, PART_SALE_MODE_LABELS, PART_SHIPPING_MODES, PART_SHIPPING_MODE_LABELS } from "../constants/spareParts";
 import { estUniquementLoisirs, estUniquementPieces, couvreSecteur, ENTITY_TYPE_LABELS } from "../constants/partnerTaxonomy";
-import { ongletsDuPartenaire, TOUS_LES_ONGLETS, LIBELLES_PAR_METIER } from "../constants/espacePartenaire";
+import { ongletsDuPartenaire, TOUS_LES_ONGLETS, LIBELLES_PAR_METIER, ONGLETS_OUTILS_PRO, outilsProDuPartenaire } from "../constants/espacePartenaire";
+// Groupe « Outils Pro » (un seul espace partenaire, 01/01/2027) : chargé à
+// l'ouverture d'un de ses onglets seulement.
+const OutilsProEspace = lazy(() => import("../components/OutilsProEspace/OutilsProEspace.jsx"));
 import ATraiter from "../components/ATraiter/ATraiter";
 
-const TOUS_ONGLETS_CONNUS = new Set(TOUS_LES_ONGLETS);
+const TOUS_ONGLETS_CONNUS = new Set([...TOUS_LES_ONGLETS, ...ONGLETS_OUTILS_PRO]);
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
 import { useI18n } from "../context/I18nContext";
 import { localeDe, libelleOu, pluriel } from "../utils/localeLangue";
@@ -1680,6 +1683,7 @@ export default function VendorDashboard() {
   // n'existe pas (ancien ?tab=leads…) ouvre le tableau de bord au lieu d'une
   // page vide ; un onglet hors métier demandé explicitement reste accessible.
   const ongletsMetier = useMemo(() => ongletsDuPartenaire(user), [user]);
+  const outilsProMetier = useMemo(() => outilsProDuPartenaire(user), [user]);
   useEffect(() => {
     if (!TOUS_ONGLETS_CONNUS.has(activeTab)) setActiveTab("dashboard");
   }, [activeTab]);
@@ -3841,16 +3845,15 @@ export default function VendorDashboard() {
               <FileSpreadsheet size={16} aria-hidden="true" /> {t("tb.importer")}
             </Link>
           )}
-          {/* Outils Pro (lot C, 2026-12-10) : UNE entrée au lieu de deux
-              (« Espace Pro » et « Outils avancés »). /vendor/pro réunit
-              statistiques, équipe, API, assistance ET les outils avancés de
-              /partner-pms adaptés au métier. Visible par TOUS les partenaires :
+          {/* Outils Pro (un seul espace partenaire, 01/01/2027) : les outils
+              sont des onglets de Mon espace, après la séparation de la barre ;
+              ce bouton ouvre le premier. Visible par TOUS les partenaires :
               chaque outil montre ce qu'il contient et ce qui l'ouvre. */}
           {/* « Ma formule » vit dans Mon compte, et là seulement (lot 3 du
               23/12/2026 ; doublon retiré de l'espace partenaire le 31/12/2026). */}
-          <Link to="/vendor/pro" className={`${styles.headerLink} ${styles.headerLinkPro}`}>
+          <button type="button" className={`${styles.headerLink} ${styles.headerLinkPro}`} onClick={() => setActiveTab(outilsProMetier[0] || "statistiques")}>
             <Star size={16} aria-hidden="true" /> {t("tb.outilsPro")}
-          </Link>
+          </button>
           <Link to="/vendor" className={styles.btnPrimary}>{t("tb.nouvelleAnnonce")}</Link>
         </div>
       </header>
@@ -3896,7 +3899,35 @@ export default function VendorDashboard() {
             )}
           </button>
         ); })}
+        {/* ── Groupe « Outils Pro » (01/01/2027) : anciennes pages « Ma flotte »
+            et « Outils Pro ». Cadenas = formule qui l'ouvre ; l'onglet reste
+            ouvrable et montre ce qu'il contient. */}
+        <span className={styles.navGroupe} aria-hidden="true">{t("opx.groupe")}</span>
+        {[
+          { id: "prospects",    Icone: Target,     verrou: "maFlotte" },
+          { id: "vitrine",      Icone: Store,      verrou: "maFlotte" },
+          { id: "statistiques", Icone: BarChart3,  verrou: "statistiques" },
+          { id: "equipe",       Icone: UsersRound, verrou: "multiUtilisateurs" },
+          { id: "api",          Icone: KeyRound,   verrou: "accesApi" },
+          { id: "assistance",   Icone: LifeBuoy },
+        ].filter((o) => outilsProMetier.includes(o.id) || o.id === activeTab).map((outil) => { const { id, Icone, verrou } = outil; return (
+          <button key={id} data-groupe="outils-pro"
+            className={[styles.navTab, activeTab === id ? styles.navTabActive : ""].join(" ")}
+            onClick={() => setActiveTab(id)}>
+            <Icone size={16} aria-hidden="true" /> {t(`opx.o.${id}`)}
+            {verrou && outils.ferme(verrou) && <Lock size={12} aria-label={t(outils.planRequis(verrou) === "exportateur" ? "vrp.premium" : "vrp.pro")} style={{ opacity: 0.6 }} />}
+          </button>
+        ); })}
       </nav>
+
+      {/* ══ GROUPE OUTILS PRO ═════════════════════════════════════════════ */}
+      {ONGLETS_OUTILS_PRO.includes(activeTab) && (
+        <div className={styles.tabContent}>
+          <Suspense fallback={<p className={styles.loadingMsg}>{t("pro.chargement")}</p>}>
+            <OutilsProEspace onglet={activeTab} />
+          </Suspense>
+        </div>
+      )}
 
       {/* ══ TAB : DASHBOARD ═══════════════════════════════════════════════ */}
       {activeTab === "dashboard" && (

@@ -6,7 +6,10 @@ import logger from "../utils/logger.js";
 // 2026-12-09). Toute autre valeur est ignorée : le compteur ne peut pas être
 // rempli de clés arbitraires.
 export const RUBRIQUES_MESUREES = {
-  "mon-espace":     ["dashboard", "commandes", "opportunites", "annonces", "entreprises", "calendrier", "clients", "documents", "finances", "reservations"],
+  // + groupe « Outils Pro » (un seul espace partenaire, 01/01/2027).
+  "mon-espace":     ["dashboard", "commandes", "opportunites", "annonces", "entreprises", "calendrier", "clients", "documents", "finances", "reservations",
+    "prospects", "vitrine", "statistiques", "equipe", "api", "assistance"],
+  // Anciennes pages (redirigées depuis le 01/01/2027) : gardées pour l'historique.
   "espace-pro":     ["stats", "equipe", "api", "support"],
   "outils-avances": ["home", "onboarding", "company", "showroom", "fleet", "leads", "quotes", "analytics", "performance"],
 };

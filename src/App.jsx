@@ -6,7 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { SplashScreen as NativeSplashScreen } from "@capacitor/splash-screen";
 import ErrorBoundary from "./components/ErrorBoundary";
 import PartnerRoute from "./components/PartnerRoute";
-import { RedirectionEspace, RedirectionTicket } from "./components/RedirectionEspace";
+import { RedirectionEspace, RedirectionTicket, RedirectionEspacePro, RedirectionMaFlotte } from "./components/RedirectionEspace";
 import { REDIRECTIONS_ESPACE } from "./constants/espacePartenaire";
 import AdminRoute from "./components/AdminRoute";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -50,7 +50,6 @@ const Login                 = lazy(() => import("./pages/Login"));
 const Register              = lazy(() => import("./pages/Register"));
 const VendorSubmit          = lazy(() => import("./pages/VendorSubmit"));
 const VendorDashboard       = lazy(() => import("./pages/VendorDashboard"));
-const VendorPro             = lazy(() => import("./pages/VendorPro"));
 const MonDossier            = lazy(() => import("./pages/MonDossier"));
 const VendorPublish         = lazy(() => import("./pages/VendorPublish"));
 const Plans                 = lazy(() => import("./pages/Plans"));
@@ -96,7 +95,6 @@ const LogistiqueVendeur     = lazy(() => import("./pages/LogistiqueVendeur"));
 const IEAssignedTransactions = lazy(() => import("./pages/IEAssignedTransactions"));
 const ImporterDashboard     = lazy(() => import("./pages/ImporterDashboard"));
 const KYC                   = lazy(() => import("./pages/KYC"));
-const PartnerPMSDashboard     = lazy(() => import("./pages/PartnerPMSDashboard"));
 const PartnerFleetImport      = lazy(() => import("./pages/PartnerFleetImport"));
 const PartnerShowroomPublic   = lazy(() => import("./pages/PartnerShowroomPublic"));
 const PartnerOnboardingPortal = lazy(() => import("./pages/PartnerOnboardingPortal"));
@@ -263,9 +261,11 @@ function AppRoutes({ splashDone, onSplashDone }) {
           <Route path="/vendor/submit-part" element={<PartnerRoute><ErrorBoundary><PartSubmit /></ErrorBoundary></PartnerRoute>} />
           <Route path="/vendor/dashboard" element={<PartnerRoute><ErrorBoundary><VendorDashboard /></ErrorBoundary></PartnerRoute>} />
           <Route path="/vendor/publish"   element={<PartnerRoute><ErrorBoundary><VendorPublish /></ErrorBoundary></PartnerRoute>} />
-          {/* Espace Pro : statistiques, équipe, clés d'API et assistance — chaque
-              onglet vérifie le palier côté serveur et affiche son verrou sinon. */}
-          <Route path="/vendor/pro"       element={<PartnerRoute><ErrorBoundary><VendorPro /></ErrorBoundary></PartnerRoute>} />
+          {/* Un seul espace partenaire (01/01/2027) : « Outils Pro » et « Ma
+              flotte » sont des onglets de Mon espace ; anciennes adresses
+              redirigées vers le bon onglet (RedirectionEspace.jsx). */}
+          <Route path="/vendor/pro"       element={<RedirectionEspacePro />} />
+          <Route path="/espace/outils-pro" element={<RedirectionEspacePro />} />
           {/* Mon dossier (lot D, 2026-12-10) : les pièces exigées pour SON métier, un seul endroit. */}
           <Route path="/vendor/dossier"   element={<PartnerRoute><ErrorBoundary><MonDossier /></ErrorBoundary></PartnerRoute>} />
           {/* Ancienne candidature « importateur » : les partenaires de la niche sont des exportateurs (2026-10-07). */}
@@ -280,7 +280,7 @@ function AppRoutes({ splashDone, onSplashDone }) {
           {/* Certification en huit niveaux retirée (référentiel unique, 23/12/2026) :
               les anciens liens mènent au dossier, qui dit ce qui manque. */}
           <Route path="/partner-certification" element={<Navigate to="/vendor/dossier" replace />} />
-          <Route path="/partner-pms"      element={<PartnerRoute><ErrorBoundary><PartnerPMSDashboard /></ErrorBoundary></PartnerRoute>} />
+          <Route path="/partner-pms"      element={<RedirectionMaFlotte />} />
           <Route path="/partner-fleet-import" element={<PartnerRoute><ErrorBoundary><PartnerFleetImport /></ErrorBoundary></PartnerRoute>} />
 
           {/* ── Showroom public (accessible sans compte) ─────────── */}

@@ -145,17 +145,15 @@ describe("statut du compte et Outils Pro", () => {
       "/api/subscriptions/me": { subscription: { plan: "free" }, includedBoosts: { total: 0, restants: 0 }, commissions: { actuelle: { location: 0.15 } } },
     } });
     renderPage(<VendorDashboard />, { route: "/vendor/dashboard", path: "/vendor/dashboard" });
-    await screen.findByRole("link", { name: /Outils Pro/ }, ATTENTE);
+    await screen.findByRole("button", { name: /Outils Pro/ }, ATTENTE);
     expect(screen.queryByRole("link", { name: /Ma formule/ })).toBeNull();
     expect(document.querySelector("[data-ma-formule]")).toBeNull();
   });
 
-  it("outils avancés : un chauffeur n'a ni devis ni prospects ; un loueur a tout", async () => {
-    const { outilsAvancesDuPartenaire } = await import("../constants/espacePartenaire");
-    const chauffeur = outilsAvancesDuPartenaire({ partnerActivity: "chauffeur" }).map((o) => o.section);
-    expect(chauffeur).toEqual(expect.arrayContaining(["showroom", "analytics", "performance"]));
-    expect(chauffeur).not.toContain("quotes");
-    expect(chauffeur).not.toContain("leads");
-    expect(outilsAvancesDuPartenaire({ partnerActivity: "loueur" })).toHaveLength(7);
+  it("outils Pro : un chauffeur n'a ni prospects/devis ni API ; un loueur a tout", async () => {
+    const { outilsProDuPartenaire, ONGLETS_OUTILS_PRO } = await import("../constants/espacePartenaire");
+    expect(outilsProDuPartenaire({ partnerActivity: "chauffeur" })).toEqual(["vitrine", "statistiques", "equipe", "assistance"]);
+    expect(outilsProDuPartenaire({ partnerActivity: "loueur" })).toEqual(ONGLETS_OUTILS_PRO);
+    expect(outilsProDuPartenaire({})).toEqual(ONGLETS_OUTILS_PRO);
   });
 });

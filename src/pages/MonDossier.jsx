@@ -189,7 +189,7 @@ export default function MonDossier() {
         <section className={styles.fondateur}>
           <h2>{t("dos.fondTitre")}</h2>
           <p>{t("dos.fondTxt")}</p>
-          <Link to="/partner-pms?section=onboarding" className={styles.action}>{t("dos.voirAccord")}</Link>
+          <Link to="/profile?onglet=formule" className={styles.action}>{t("dos.voirAccord")}</Link>
         </section>
       )}
     </main>

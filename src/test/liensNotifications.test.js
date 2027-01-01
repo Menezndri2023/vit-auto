@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { ONGLETS_OUTILS_PRO } from "../constants/espacePartenaire";
 
 // 2026-12-10 — audit des espaces partenaires : cinq notifications menaient à
 // des pages inexistantes (« /vendor-dashboard », « /support/<id> », l'onglet
@@ -37,9 +38,9 @@ const routeExiste = (chemin) => ROUTES.some((r) => {
 // Onglets réellement affichés par les pages qui lisent ?tab= / ?onglet=.
 const ongletsRendus = (f) => new Set([...lire(f).matchAll(/activeTab === "([a-z_]+)"/g)].map((m) => m[1]));
 const ONGLETS = {
-  "/vendor/dashboard": { param: "tab", ids: ongletsRendus("src/pages/VendorDashboard.jsx") },
+  // Groupe « Outils Pro » (01/01/2027) : onglets rendus par OutilsProEspace.
+  "/vendor/dashboard": { param: "tab", ids: new Set([...ongletsRendus("src/pages/VendorDashboard.jsx"), ...ONGLETS_OUTILS_PRO]) },
   "/admin": { param: "tab", ids: ongletsRendus("src/pages/AdminPanel.jsx") },
-  "/vendor/pro": { param: "onglet", ids: new Set([...lire("src/pages/VendorPro.jsx").matchAll(/onglet === "([a-z_]+)"/g)].map((m) => m[1])) },
 };
 
 // Liens littéraux « lien: "…" » / « lien: `…` » et 4e argument de notifyAdmins.
@@ -77,6 +78,9 @@ describe("liens des notifications serveur", () => {
   it("aucun ancien lien mort ne revient", () => {
     const tout = LIENS.map(([, l]) => l).join("\n");
     expect(tout).not.toMatch(/\/vendor-dashboard|\/support\/|tab=leads/);
+    // Un seul espace partenaire (01/01/2027) : plus de lien vers les anciennes
+    // pages « Outils Pro » et « Ma flotte » (elles ne font que rediriger).
+    expect(tout).not.toMatch(/\/vendor\/pro\b|\/partner-pms/);
   });
 });
 

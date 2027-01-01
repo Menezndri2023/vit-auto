@@ -21,6 +21,7 @@ export const TOUS_LES_ONGLETS = [
   "dashboard", "commandes", "opportunites", "annonces", "entreprises",
   "calendrier", "clients", "documents", "finances", "reservations",
 ];
+// Le groupe « Outils Pro » (plus bas) a sa propre liste : ONGLETS_OUTILS_PRO.
 
 // Communs à tous : tableau de bord, documents, finances, réservations faites
 // en tant que client.
@@ -55,34 +56,60 @@ export function ongletsDuPartenaire(user) {
   return { visibles, libelles: seul ? LIBELLES_PAR_METIER[seul] : {}, chauffeurSeul: seul === "chauffeur", metier: seul };
 }
 
-// ── Outils avancés (/partner-pms) réunis dans « Outils Pro » (lot C) ─────────
-// Avant le 2026-12-10, deux entrées distinctes (« Espace Pro » et « Outils
-// avancés ») menaient à deux pages : le partenaire ne savait pas où chercher.
-// /vendor/pro les présente désormais ensemble, selon le métier. `metiers`
-// absent = tous les métiers.
-const METIERS_VEHICULES = ["loueur", "vendeur", "exportateur"];
+// ── Groupe « Outils Pro » de Mon espace (exploitant, 01/01/2027) ─────────────
+// UN SEUL espace partenaire : les anciennes pages « Ma flotte » (/partner-pms)
+// et « Outils Pro » (/vendor/pro) deviennent des onglets de Mon espace, après
+// une séparation dans la barre. Chaque outil garde son verrou de formule et
+// montre ce qu'il contient. `metiers` absent = tous les métiers (un chauffeur
+// n'a ni prospects/devis ni API de stock).
 const METIERS_COMMERCE = ["loueur", "vendeur", "exportateur", "loisirs", "pieces"];
-export const OUTILS_AVANCES = [
-  { section: "showroom",    libelle: "Ma vitrine",          description: "Votre page publique : présentation, photos, horaires." },
-  { section: "company",     libelle: "Mon entreprise",      description: "Identité, coordonnées et équipe de votre société.", metiers: METIERS_COMMERCE },
-  { section: "fleet",       libelle: "Flotte",              description: "Vue d'ensemble de vos véhicules et de leur état.", metiers: METIERS_VEHICULES },
-  { section: "leads",       libelle: "Prospects",           description: "Suivi des contacts commerciaux, de la demande à la vente.", metiers: METIERS_COMMERCE },
-  { section: "quotes",      libelle: "Devis",               description: "Devis envoyés aux clients et leur réponse.", metiers: METIERS_COMMERCE },
-  { section: "analytics",   libelle: "Analyse d'activité",  description: "Vues, contacts et conversions de vos annonces." },
-  { section: "performance", libelle: "Score & confiance",   description: "Votre score de fiabilité et comment l'améliorer." },
+export const OUTILS_PRO = [
+  { id: "prospects",    metiers: METIERS_COMMERCE },
+  { id: "vitrine" },
+  { id: "statistiques" },
+  { id: "equipe" },
+  { id: "api",          metiers: METIERS_COMMERCE },
+  { id: "assistance" },
 ];
+export const ONGLETS_OUTILS_PRO = OUTILS_PRO.map((o) => o.id);
 
-export function outilsAvancesDuPartenaire(user) {
+export function outilsProDuPartenaire(user) {
   const metiers = secteursDuPartenaire(user);
-  if (metiers.length === 0) return OUTILS_AVANCES;
-  return OUTILS_AVANCES.filter((o) => !o.metiers || o.metiers.some((m) => metiers.includes(m)));
+  const liste = metiers.length === 0 ? OUTILS_PRO : OUTILS_PRO.filter((o) => !o.metiers || o.metiers.some((m) => metiers.includes(m)));
+  return liste.map((o) => o.id);
+}
+
+// Anciennes adresses → onglet de Mon espace (liens déjà envoyés par e-mail,
+// notification ou favori : aucun ne doit casser).
+// /vendor/pro?onglet=…
+const ONGLET_PRO_VERS = { stats: "statistiques", equipe: "equipe", api: "api", support: "assistance", outils: "prospects" };
+// /partner-pms?section=…
+const SECTION_PMS_VERS = {
+  leads: "prospects", quotes: "prospects&vue=devis", analytics: "prospects&vue=resume",
+  showroom: "vitrine", performance: "statistiques", home: "statistiques",
+  company: "entreprises", fleet: "annonces",
+};
+
+export function lienDepuisEspacePro(search = "") {
+  const p = new URLSearchParams(search);
+  const tab = ONGLET_PRO_VERS[p.get("onglet")] || "statistiques";
+  const ticket = p.get("ticket");
+  return `/vendor/dashboard?tab=${tab}${ticket ? `&ticket=${encodeURIComponent(ticket)}` : ""}`;
+}
+
+export function lienDepuisMaFlotte(search = "") {
+  const p = new URLSearchParams(search);
+  // L'accord Fondateur vit dans Mon compte, à côté de la formule.
+  if (p.get("section") === "onboarding") return "/profile?onglet=formule";
+  const lead = p.get("lead");
+  if (lead) return `/vendor/dashboard?tab=prospects&lead=${encodeURIComponent(lead)}`;
+  return `/vendor/dashboard?tab=${SECTION_PMS_VERS[p.get("section")] || "statistiques"}`;
 }
 
 // ── Adresses lisibles et anciens liens (lot E, 2026-12-10) ─────────────────
 // Voir src/components/RedirectionEspace.jsx.
 export const REDIRECTIONS_ESPACE = {
   "/espace": "/vendor/dashboard",
-  "/espace/outils-pro": "/vendor/pro",
   "/espace/dossier": "/vendor/dossier",
   "/vendor-dashboard": "/vendor/dashboard",
 };

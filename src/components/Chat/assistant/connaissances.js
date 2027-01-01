@@ -86,7 +86,7 @@ const LIENS = {
   tarifs:      lien(L("Tarifs", "Pricing", "الأسعار", "Precios", "价格"), "/plans"),
   conditionsP: lien(L("Conditions partenaires", "Partner terms", "شروط الشركاء", "Condiciones de socios", "合作伙伴条款"), "/conditions-partenaires"),
   offre:       lien(L("L'Offre Partenaire Fondateur", "The Founding Partner Offer", "عرض الشريك", "La Oferta Socio Fundador", "合作伙伴优惠"), "/partner-onboarding"),
-  pro:         lien(L("Outils Pro", "Pro tools", "أدوات Pro", "Herramientas Pro", "专业工具"), "/vendor/pro"),
+  pro:         lien(L("Outils Pro", "Pro tools", "أدوات Pro", "Herramientas Pro", "专业工具"), "/vendor/dashboard?tab=statistiques"),
   importExport:lien(L("Import-export", "Import-export", "الاستيراد والتصدير", "Importación-exportación", "进出口"), "/import-export"),
   confidentialite: lien(L("Confidentialité", "Privacy", "الخصوصية", "Privacidad", "隐私"), "/privacy"),
   devenir:     lien(L("Devenir partenaire", "Become a partner", "كن شريكاً", "Ser socio", "成为合作伙伴"), "/partenaires"),

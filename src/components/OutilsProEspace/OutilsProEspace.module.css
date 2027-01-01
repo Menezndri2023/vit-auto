@@ -1,0 +1,13 @@
+/* Groupe « Outils Pro » de Mon espace (01/01/2027). */
+.outils { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.vues { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.vue {
+  min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid #e2e8f0;
+  background: #fff; color: #33508f; font-weight: 600; font-size: .88rem; cursor: pointer;
+}
+.vueActive { composes: vue; background: #1e3a6e; border-color: #1e3a6e; color: #fff; }
+.entites {
+  margin-left: auto; min-height: 44px; padding: 0 .75rem; border-radius: 8px;
+  border: 1px solid #e2e8f0; font-size: .85rem; max-width: 100%;
+}
+@media (max-width: 600px) { .entites { margin-left: 0; width: 100%; } }

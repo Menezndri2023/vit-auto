@@ -97,6 +97,8 @@
 }
 .navTab:hover { color: var(--vd-primary); }
 .navTabActive { color: var(--vd-primary); border-bottom-color: var(--vd-primary); font-weight: 700; }
+/* Séparation du groupe « Outils Pro » (01/01/2027). */
+.navGroupe { display: flex; align-items: center; margin-left: 8px; padding: 0 10px 0 18px; border-left: 1px solid var(--vd-border); font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--vd-sub); white-space: nowrap; }
 .navBadge      { background: var(--vd-border); color: var(--vd-sub); font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; }
 .navBadgeAlert { background: #ef4444; color: #fff;              font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; }
 

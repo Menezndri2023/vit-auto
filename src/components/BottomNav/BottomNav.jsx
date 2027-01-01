@@ -39,7 +39,7 @@ export default function BottomNav() {
           <span className={styles.icon}><ClipboardList size={18} aria-hidden="true" /></span>
           <span className={styles.label}>{t("nav.orders")}</span>
         </NavLink>
-        <NavLink to={lienPublication(user)} className={() => classe(pathname.startsWith("/vendor") && pathname !== "/vendor/dashboard" && !pathname.startsWith("/vendor/pro") && !pathname.startsWith("/vendor/dossier"))}>
+        <NavLink to={lienPublication(user)} className={() => classe(pathname.startsWith("/vendor") && pathname !== "/vendor/dashboard" && !pathname.startsWith("/vendor/dossier"))}>
           <span className={styles.icon}><PlusCircle size={18} aria-hidden="true" /></span>
           <span className={styles.label}>{t("nav.publish")}</span>
         </NavLink>

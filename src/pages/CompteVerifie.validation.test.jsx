@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest } from "../test/renderPage";
-import PartnerPMSDashboard from "./PartnerPMSDashboard";
+import { PerformanceSection } from "./PartnerPMSDashboard";
 import BandeauValidation from "../components/BandeauValidation/BandeauValidation";
 
 // Plainte du 2026-10-10 : un loueur VALIDÉ (documents complets) voyait encore
@@ -25,15 +25,22 @@ const ouvrir = (element, route, path, validation, routes = {}) => {
 };
 
 describe("Partenaire validé : plus aucune démarche affichée comme due", () => {
-  it("PMS, Mon Entreprise : bandeau « compte vérifié » pour un partenaire validé", async () => {
-    ouvrir(<PartnerPMSDashboard />, "/partner-pms?section=company", "/partner-pms", VALIDE);
-    await waitFor(() => expect(screen.getByText(/Votre compte partenaire est vérifié/)).toBeInTheDocument(), ATTENTE);
+  // Un seul espace partenaire (01/01/2027) : la page « Mon Entreprise » de
+  // l'ancienne « Ma flotte » (liens seulement) est retirée ; la vérification se
+  // lit dans Mon espace › Statistiques, encart du score de confiance.
+  const PERF = { "/api/pms/performance": { score: 80, completionRate: 90, conversionRate: 20, quoteRate: 50, cancellationRate: 5, totalOrders: 3, completed: 2, cancelled: 0, leadsTotal: 2, leadsWon: 1, quotesTotal: 1, quotesAccepted: 1 } };
+
+  it("score de confiance : compte vérifié pour un partenaire validé", async () => {
+    ouvrir(<PerformanceSection token="jeton-de-test" user={partenaire} />, "/vendor/dashboard?tab=statistiques", "/vendor/dashboard", VALIDE, PERF);
+    await waitFor(() => expect(screen.getByText(/Compte vérifié : vos documents sont complets/)).toBeInTheDocument(), ATTENTE);
+    expect(screen.queryByRole("link", { name: /Compléter mon dossier/ })).toBeNull();
   });
 
-  it("PMS, Mon Entreprise : pas de bandeau tant que des pièces manquent", async () => {
-    ouvrir(<PartnerPMSDashboard />, "/partner-pms?section=company", "/partner-pms", A_COMPLETER);
-    await waitFor(() => expect(screen.getByText(/se déposent dans votre dossier/)).toBeInTheDocument(), ATTENTE);
-    expect(screen.queryByText(/Votre compte partenaire est vérifié/)).toBeNull();
+  it("score de confiance : renvoi au dossier tant que des pièces manquent", async () => {
+    ouvrir(<PerformanceSection token="jeton-de-test" user={partenaire} />, "/vendor/dashboard?tab=statistiques", "/vendor/dashboard", A_COMPLETER, PERF);
+    const lien = await screen.findByRole("link", { name: /Compléter mon dossier/ }, ATTENTE);
+    expect(lien.getAttribute("href")).toBe("/vendor/dossier");
+    expect(screen.queryByText(/Compte vérifié : vos documents sont complets/)).toBeNull();
   });
 
   it("bandeau de validation ne plante pas si le backend renvoie un statut incomplet", async () => {

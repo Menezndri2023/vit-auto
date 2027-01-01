@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderPage, simulerApi, connecter, utilisateurTest } from "../test/renderPage";
 import MonDossier from "./MonDossier";
-import VendorPro from "./VendorPro";
+import VendorDashboard from "./VendorDashboard";
 import VendorPublish from "./VendorPublish";
 import DemarragePartenaire from "../components/DemarragePartenaire/DemarragePartenaire";
 import VitrinePartage from "../components/VitrinePartage/VitrinePartage";
@@ -44,7 +44,7 @@ describe("Espace partenaire — écrans traduits en arabe", () => {
     expect(container.textContent).not.toMatch(/Mon dossier|Permis de conduire|Registre de commerce|À fournir|Badge|Dénomination|Envoyer pour vérification|Chauffeur|Entreprise/);
   });
 
-  it("outils Pro : onglets, cartes et tableau des statistiques", async () => {
+  it("outils Pro de Mon espace : groupe d'onglets, cartes et tableau des statistiques", async () => {
     choisirLangue("ar");
     const u = partenaire(); connecter(u);
     simulerApi({ user: u, routes: {
@@ -52,13 +52,16 @@ describe("Espace partenaire — écrans traduits en arabe", () => {
         annonces: [{ id: "a1", titre: "Dacia Logan", ville: "Rabat", vues: 40, favoris: 3, reservations: 2, tauxConversion: 5, ecartMediane: -3 }] },
       "/api/subscriptions/me": { subscription: { plan: "free" } },
     } });
-    const { container } = renderPage(<VendorPro />, { route: "/ar/vendor/pro", path: "/ar/vendor/pro" });
+    renderPage(<VendorDashboard />, { route: "/ar/vendor/dashboard?tab=statistiques", path: "/ar/vendor/dashboard" });
 
-    expect(await screen.findByText("مجموع المشاهدات")).toBeTruthy();
-    expect(container.textContent).toMatch(/أدوات Pro/);
-    expect(container.textContent).toMatch(/أسطولي/);
-    expect(container.textContent).toMatch(/الباقة الحالية:\s*مجاني/);
-    expect(container.textContent).not.toMatch(/Outils Pro|Statistiques|Équipe|Assistance|Vues cumulées|Réservations|Formule en cours|Gratuit|Tableau de bord/);
+    expect(await screen.findByText("مجموع المشاهدات", undefined, { timeout: 5000 })).toBeTruthy();
+    const contenu = document.querySelector("[data-outil-pro]").textContent;
+    const groupe = [...document.querySelectorAll('nav [data-groupe="outils-pro"]')].map((b) => b.textContent).join(" ");
+    expect(document.querySelector("nav").textContent).toMatch(/أدوات Pro/);
+    expect(groupe).toMatch(/الإحصائيات/);
+    expect(groupe).toMatch(/الفريق/);
+    expect(groupe).toMatch(/المساعدة/);
+    expect(`${groupe} ${contenu}`).not.toMatch(/Outils Pro|Statistiques|Équipe|Assistance|Vitrine|Vues cumulées|Réservations/);
   });
 
   it("gestion des publications : en-tête, indicateurs, filtres, état vide", async () => {

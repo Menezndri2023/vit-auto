@@ -1,32 +1,21 @@
 import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { Link } from "react-router-dom";
 import { PLAN_SEATS, PLAN_SUPPORT_SLA_HOURS, API_RATE_LIMIT_PER_HOUR, LIBELLE_PLAN } from "../constants/planFeatures";
-import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import styles from "./VendorPro.module.css";
-import { noterOuvertureEspace } from "../utils/mesureEspace";
-import { useOutils } from "../hooks/useOutils";
-import { outilsAvancesDuPartenaire } from "../constants/espacePartenaire";
 import { useI18n } from "../context/I18nContext";
-import { libelleOu, dateLangue } from "../utils/localeLangue";
+import { dateLangue } from "../utils/localeLangue";
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ESPACE PRO — ce que l'abonnement ouvre réellement, en un seul endroit
+// OUTILS PRO DE MON ESPACE — statistiques, équipe, API, assistance
 // ═══════════════════════════════════════════════════════════════════════════
-// Les avantages d'un abonnement dispersés dans cinq écrans ne se voient pas :
-// le partenaire paie et ne constate rien. Les réunir ici donne au palier une
-// adresse — et rend le verrou visible pour qui n'a pas encore souscrit, ce qui
-// est la seule façon honnête de vendre un abonnement.
-
-const ONGLETS = [
-  { id: "stats",    icone: "📊" },
-  { id: "equipe",  icone: "👥" },
-  { id: "api",     icone: "🔌" },
-  { id: "support", icone: "🎧" },
-  // Outils avancés de /partner-pms, réunis ici (lot C, 2026-12-10).
-  { id: "outils",  icone: "🧰" },
-];
+// Décision de l'exploitant (01/01/2027) : un seul espace partenaire. L'ancienne
+// page « Outils Pro » (/vendor/pro) n'existe plus comme page : ses onglets
+// s'affichent dans Mon espace, groupe « Outils Pro »
+// (components/OutilsProEspace/OutilsProEspace.jsx) ; l'ancienne adresse
+// redirige vers le bon onglet. Chaque outil vérifie le palier côté serveur et
+// affiche son verrou, qui nomme la formule qui l'ouvre. Appel authentifié :
+// hooks/useAppelPro.js.
 
 // Écran affiché quand le palier ne couvre pas la fonctionnalité. Il ne se
 // contente pas de refuser : il nomme le palier qui l'ouvre et mène à la
@@ -43,128 +32,8 @@ function Verrou({ message, titre }) {
   );
 }
 
-export default function VendorPro() {
-  const { t, lang } = useI18n();
-  useDocumentMeta({
-    title: t("pro.meta"),
-    description: t("pro.metaDesc"),
-    robots: "noindex, nofollow",
-  });
-
-  const { token, user } = useAuth();
-  const { statut, fondateurJusquau } = useOutils();
-  // `?onglet=support&ticket=<id>` : lien des notifications « Réponse du
-  // support » (2026-12-10 — elles pointaient vers /support/<id>, inexistant).
-  const [params] = useSearchParams();
-  const [onglet, setOnglet] = useState(() => (ONGLETS.some((o) => o.id === params.get("onglet")) ? params.get("onglet") : "stats"));
-  // Mesure d'usage des rubriques (étape 5, 2026-12-09).
-  useEffect(() => { noterOuvertureEspace(token, "espace-pro", onglet); }, [token, onglet]);
-  const [plan, setPlan] = useState(null);
-  const [abonnement, setAbonnement] = useState(null);
-
-  const appel = useCallback(async (url, options = {}) => {
-    try {
-      const res = await fetch(url, {
-        ...options,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-          ...(options.headers || {}),
-        },
-      });
-      // Le corps peut être vide (204) ou non-JSON : lire aveuglément en JSON
-      // ferait échouer un appel qui a pourtant réussi. L'accès à `headers` est
-      // gardé — une coupure réseau ou un intermédiaire peut rendre une réponse
-      // incomplète, et une exception ici remplacerait tout l'écran par
-      // l'ErrorBoundary alors qu'un seul onglet est concerné.
-      const type = res.headers?.get?.("content-type") || "";
-      const corps = type.includes("json") || !res.headers
-        ? await res.json().catch(() => ({}))
-        : null;
-      return { ok: res.ok, statut: res.status, corps };
-    } catch {
-      return { ok: false, statut: 0, corps: { message: t("pro.connexionKo") } };
-    }
-  }, [token, t]);
-
-  useEffect(() => {
-    let annule = false;
-    appel("/api/subscriptions/me").then(({ ok, corps }) => {
-      if (annule || !ok) return;
-      setPlan(corps?.subscription?.plan || "free");
-      setAbonnement(corps?.subscription || null);
-    });
-    return () => { annule = true; };
-  }, [appel]);
-
-  return (
-    <div className={styles.page}>
-      <header className={styles.entete}>
-        <div>
-          <h1>{t("pro.titre")}</h1>
-          <p className={styles.sousTitre}>
-            {statut === "fondateur"
-              ? <>{t("pro.statut")} <strong>{t("pro.fondateur")}</strong> {t("pro.offerts")}{fondateurJusquau ? t("pro.jusquau", { d: dateLangue(fondateurJusquau, lang, {}) }) : null}</>
-              : plan
-              ? <>
-                  {t("pro.formule")} <strong>{libelleOu(t, `pro.plan.${plan}`, LIBELLE_PLAN[plan] || plan)}</strong>
-                  {/* Un essai doit se dire : laisser croire à un abonnement payé
-                      rendrait son expiration incompréhensible. */}
-                  {abonnement?.planDetails?.isTrial && (
-                    <> — <strong>{t("pro.essai")}</strong>{t("pro.jusquau", { d: dateLangue(abonnement.planDetails.endDate, lang, {}) })}</>
-                  )}
-                </>
-              : t("pro.chargFormule")}
-          </p>
-        </div>
-        <Link to="/vendor/dashboard" className={styles.btnSecondaire}>{t("pro.retour")}</Link>
-      </header>
-
-      <nav className={styles.onglets} role="tablist">
-        {ONGLETS.map((o) => (
-          <button
-            key={o.id}
-            role="tab"
-            aria-selected={onglet === o.id}
-            className={onglet === o.id ? styles.ongletActif : styles.onglet}
-            onClick={() => setOnglet(o.id)}
-          >
-            <span aria-hidden="true"><Ico e={o.icone} /></span> {t(`pro.o.${o.id}`)}
-          </button>
-        ))}
-      </nav>
-
-      <div className={styles.contenu}>
-        {onglet === "stats"    && <Statistiques appel={appel} token={token} />}
-        {onglet === "equipe"  && <Equipe appel={appel} />}
-        {onglet === "api"     && <ClesApi appel={appel} />}
-        {onglet === "support" && <Assistance appel={appel} ticketInitial={params.get("ticket")} />}
-        {onglet === "outils"  && <OutilsAvances user={user} />}
-      </div>
-    </div>
-  );
-}
-
-// ── Outils avancés (ex-« /partner-pms » seul) ───────────────────────────────
-// Liens vers chaque rubrique, filtrés selon le métier du partenaire.
-function OutilsAvances({ user }) {
-  const { t } = useI18n();
-  return (
-    <ul className={styles.outilsAvances} aria-label={t("pro.o.outils")}>
-      {outilsAvancesDuPartenaire(user).map((o) => (
-        <li key={o.section}>
-          <Link to={`/partner-pms?section=${o.section}`} className={styles.carteOutil}>
-            <strong>{libelleOu(t, `oa.${o.section}.l`, o.libelle)}</strong>
-            <span>{libelleOu(t, `oa.${o.section}.d`, o.description)}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // ── Statistiques + export ──────────────────────────────────────────────────
-function Statistiques({ appel, token }) {
+export function Statistiques({ appel, token }) {
   const { t } = useI18n();
   const [etat, setEtat] = useState({ chargement: true });
   const [export_, setExport] = useState({ occupe: false, erreur: "" });
@@ -272,7 +141,7 @@ const Carte = ({ valeur, libelle, accent }) => (
 );
 
 // ── Équipe ─────────────────────────────────────────────────────────────────
-function Equipe({ appel }) {
+export function Equipe({ appel }) {
   const { t } = useI18n();
   const [etat, setEtat] = useState({ chargement: true });
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "", teamRole: "gestionnaire" });
@@ -372,7 +241,7 @@ function Equipe({ appel }) {
 }
 
 // ── Clés d'API ─────────────────────────────────────────────────────────────
-function ClesApi({ appel }) {
+export function ClesApi({ appel }) {
   const { t, lang } = useI18n();
   const [etat, setEtat] = useState({ chargement: true });
   const [label, setLabel] = useState("");
@@ -482,7 +351,7 @@ curl -X PATCH -H "X-API-Key: VOTRE_CLE" -H "Content-Type: application/json" \\
 }
 
 // ── Assistance ─────────────────────────────────────────────────────────────
-function Assistance({ appel, ticketInitial = null }) {
+export function Assistance({ appel, ticketInitial = null }) {
   const { t, lang } = useI18n();
   const [etat, setEtat] = useState({ chargement: true });
   const [form, setForm] = useState({ subject: "", category: "other", content: "" });

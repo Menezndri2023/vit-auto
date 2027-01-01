@@ -1,19 +1,22 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// OUTILS PRO DE MON ESPACE — prospects, devis, vitrine, score (01/01/2027)
+// ═══════════════════════════════════════════════════════════════════════════
+// Décision de l'exploitant (01/01/2027) : un seul espace partenaire. Les
+// rubriques de l'ancienne page « Ma flotte » (/partner-pms) s'affichent
+// désormais dans Mon espace, groupe « Outils Pro » (voir
+// components/OutilsProEspace/OutilsProEspace.jsx) ; l'ancienne adresse
+// redirige vers le bon onglet. Ses pages de liens (« Mon Entreprise »,
+// « Flotte ») et son accueil, doublons de Mon espace, sont retirés.
 import Ico from "../components/Icone/Ico";
 import { useState, useEffect, useCallback } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
+import { Link } from "react-router-dom";
 import { useCurrency } from "../context/CurrencyContext";
-import { AlertTriangle, BarChart3, Building2, Car, CheckCircle2, ClipboardList, Crown, Eye, FilePen, FileText, Globe, Handshake, House, Landmark, Link2, Lock, MapPin, Medal, Menu, MousePointerClick, Package, PenLine, Plus, Rocket, Save, ScrollText, Search, Send, ShieldCheck, Star, Store, Target, Trash2, TrendingUp, Trophy, Upload, UserRound, XCircle, Zap, LifeBuoy, Hourglass } from "lucide-react";
+import { AlertTriangle, BarChart3, Car, CheckCircle2, Eye, FileText, Globe, Lock, MousePointerClick, Package, Rocket, Save, Send, ShieldCheck, Star, Store, Target, Trash2, TrendingUp, Trophy, XCircle, Zap } from "lucide-react";
 import styles from "./PartnerPMSDashboard.module.css";
 import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
-import VerrouPanneau from "../components/VerrouOutil/VerrouPanneau.jsx";
 import { useOutils } from "../hooks/useOutils";
 import useValidationPartenaire, { estValide } from "../hooks/useValidationPartenaire";
-import CompteVerifie from "../components/CompteVerifie/CompteVerifie";
 import ChampListe from "../components/ChampListe/ChampListe";
-import { noterOuvertureEspace } from "../utils/mesureEspace";
-import { useOffrePartenaire } from "../hooks/useOffrePartenaire";
 import { useI18n } from "../context/I18nContext";
 import { libelleOu, localeDe } from "../utils/localeLangue";
 
@@ -72,151 +75,9 @@ const StatusBadge = ({ cfg, val, pre }) => {
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
-// SECTION: VUE ACCUEIL (Dashboard home)
-// ══════════════════════════════════════════════════════════════════════════════
-function HomeSection({ token, user, onNav, businessId }) {
-  const { t, lang } = useI18n();
-  const loc = localeDe(lang);
-  const fmtNum = (n) => fmtNumL(n, loc);
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    setError(false);
-    setLoading(true);
-    const qs = businessId ? `?businessId=${businessId}` : "";
-    API(`/overview${qs}`, token).then((r) => r.ok ? r.json() : null).then(setData)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
-  }, [token, businessId]);
-
-  const kpiCards = data ? [
-    { icon:<Target size={18} aria-hidden="true" />, label:t("pms.k.leadsTotaux"),    value:data.leadsStats?.total || 0,  sub:t("pms.k.nouveaux", { n: data.leadsStats?.nouveau || 0 }), color:"#3b82f6" },
-    { icon:<CheckCircle2 size={18} aria-hidden="true" />, label:t("pms.k.leadsGagnes"),    value:data.leadsStats?.gagne || 0,  sub:t("pms.k.taux", { p: data.leadsStats?.conversionRate || 0 }), color:"#059669" },
-    { icon:<FileText size={18} aria-hidden="true" />, label:t("pms.k.devisEnvoyes"),   value:data.quotesStats?.envoye || 0,sub:t("pms.k.acceptes", { n: data.quotesStats?.accepte || 0 }), color:"#33508f" },
-    { icon:<Car size={18} aria-hidden="true" />, label:t("pms.k.vehicules"),       value:data.vehicles?.total || 0,    sub:t("pms.k.disponibles", { n: data.vehicles?.available || 0 }), color:"#f59e0b" },
-  ] : [];
-
-  if (loading) return <div className={styles.loader}>{t("pms.chargement")}</div>;
-  if (error) return <div className={styles.emptyHint}>{t("pms.h.erreur")}</div>;
-
-  return (
-    <div className={styles.section}>
-      {/* ── Bienvenue ── */}
-      <div className={styles.welcomeBanner}>
-        <div>
-          <h2 className={styles.welcomeTitle}>{t("pms.h.bienvenue", { nom: user?.firstName || "" })}</h2>
-          <p className={styles.welcomeSub}>
-            {data?.showroom?.isPublished
-              ? t("pms.h.enLigne", { n: fmtNum(data.showroom.viewCount) })
-              : t("pms.h.nonPublie")}
-          </p>
-        </div>
-        <div className={styles.welcomeActions}>
-          <button className={styles.btnPrimary} onClick={() => onNav("leads")}>{t("pms.nouveauLead")}</button>
-          <button className={styles.btnSecondary} onClick={() => onNav("quotes")}>{t("pms.nouveauDevis")}</button>
-        </div>
-      </div>
-
-      {/* ── KPIs ── */}
-      <div className={styles.kpiGrid}>
-        {kpiCards.map((k) => (
-          <div key={k.label} className={styles.kpiCard} style={{ borderTopColor: k.color }}>
-            <div className={styles.kpiIcon} style={{ background: k.color + "18", color: k.color }}><Ico e={k.icon} /></div>
-            <div className={styles.kpiValue}>{fmtNum(k.value)}</div>
-            <div className={styles.kpiLabel}>{k.label}</div>
-            <div className={styles.kpiSub}>{k.sub}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* ── Pipeline rapide ── */}
-      {data && (
-        <div className={styles.pipelineRow}>
-          <div className={styles.pipelineCard}>
-            <h3 className={styles.pipelineTitle}>{t("pms.h.pipeline")}</h3>
-            {Object.entries(LEAD_STATUS).slice(0, 6).map(([k, v]) => (
-              <div key={k} className={styles.pipelineItem}>
-                <span className={styles.pipelineDot} style={{ background: v.color }} />
-                <span className={styles.pipelineName}>{libelleOu(t, `pms.lead.${k}`, v.label)}</span>
-                <span className={styles.pipelineCount} style={{ color: v.color }}>
-                  {data.leadsStats?.[k] || 0}
-                </span>
-              </div>
-            ))}
-            <button className={styles.pipelineLink} onClick={() => onNav("leads")}>{t("pms.h.voirLeads")}</button>
-          </div>
-
-          <div className={styles.pipelineCard}>
-            <h3 className={styles.pipelineTitle}>{t("pms.h.parPays")}</h3>
-            {Object.entries(data.leadsByCountry || {}).slice(0, 6).map(([country, count]) => (
-              <div key={country} className={styles.pipelineItem}>
-                <span className={styles.pipelineName}><Globe size={18} aria-hidden="true" /> {country}</span>
-                <span className={styles.pipelineCount}>{count}</span>
-              </div>
-            ))}
-            {Object.keys(data.leadsByCountry || {}).length === 0 && (
-              <p className={styles.emptyHint}>{t("pms.h.aucunLead")}</p>
-            )}
-          </div>
-
-          <div className={styles.pipelineCard}>
-            <h3 className={styles.pipelineTitle}>{t("pms.h.activite")}</h3>
-            <div className={styles.miniChart}>
-              {(data.monthlyLeads || []).map((m) => {
-                const max = Math.max(...(data.monthlyLeads || []).map((x) => x.count), 1);
-                return (
-                  <div key={m.month} className={styles.miniBar}>
-                    <div className={styles.miniBarFill} style={{ height: `${(m.count / max) * 100}%` }} />
-                    <span className={styles.miniBarLabel}>{m.debut ? new Date(m.debut).toLocaleDateString(loc, { month: "short" }) : m.month}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Liens rapides ── */}
-      <div className={styles.quickLinks}>
-        {[
-          { icon:<Building2 size={18} aria-hidden="true" />, label:"Mon Entreprise",    sub:"Profil & certification",         nav:"company"      },
-          { icon:<Store size={18} aria-hidden="true" />, label:"Mon Showroom",       sub:"Vitrine publique",               nav:"showroom"     },
-          { icon:<Car size={18} aria-hidden="true" />, label:"Ma Flotte",          sub:"Gérer mes véhicules",            nav:"fleet"        },
-          { icon:<BarChart3 size={18} aria-hidden="true" />, label:"Analytics",          sub:"Statistiques complètes",         nav:"analytics"    },
-          { icon:<Star size={18} aria-hidden="true" />, label:"Score de confiance", sub:"Trust Center VIT AUTO",          nav:"performance"  },
-          { icon:<Package size={18} aria-hidden="true" />, label:"Commandes",          to:"/vendor/dashboard"                                   },
-        ].map((q) => (
-          <div
-            key={q.label}
-            className={styles.quickCard}
-            onClick={() => q.nav ? onNav(q.nav) : null}
-          >
-            {q.to ? (
-              <Link to={q.to} className={styles.quickCardInner}>
-                <span className={styles.quickIcon}><Ico e={q.icon} /></span>
-                <span className={styles.quickLabel}>{libelleOu(t, `pms.q.${q.nav || "commandes"}`, q.label)}</span>
-                {q.sub && <span className={styles.quickSub}>{libelleOu(t, `pms.q.${q.nav}Sub`, q.sub)}</span>}
-              </Link>
-            ) : (
-              <div className={styles.quickCardInner}>
-                <span className={styles.quickIcon}><Ico e={q.icon} /></span>
-                <span className={styles.quickLabel}>{libelleOu(t, `pms.q.${q.nav || "commandes"}`, q.label)}</span>
-                {q.sub && <span className={styles.quickSub}>{libelleOu(t, `pms.q.${q.nav}Sub`, q.sub)}</span>}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
 // SECTION: LEADS
 // ══════════════════════════════════════════════════════════════════════════════
-function LeadsSection({ token, showToast, businessId, businesses = [] }) {
+export function LeadsSection({ token, showToast, businessId, businesses = [], leadInitial = null }) {
   const { t, lang } = useI18n();
   const loc = localeDe(lang);
   const fmtNum = (n) => fmtNumL(n, loc);
@@ -258,6 +119,14 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setLimit(20); }, [filterStatus, businessId]);
+  // Lien d'une notification « nouveau prospect » (?lead=<id>) : la fiche s'ouvre.
+  useEffect(() => {
+    if (!leadInitial || !token) return;
+    API(`/leads/${encodeURIComponent(leadInitial)}`, token)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((l) => { if (l?._id) setSelected(l); })
+      .catch(() => {});
+  }, [leadInitial, token]);
 
   const setF = (path, val) => {
     setForm((prev) => {
@@ -560,7 +429,7 @@ function LeadsSection({ token, showToast, businessId, businesses = [] }) {
 // ══════════════════════════════════════════════════════════════════════════════
 // SECTION: DEVIS (Quotation Builder)
 // ══════════════════════════════════════════════════════════════════════════════
-function QuotesSection({ token, showToast, businessId, businesses = [] }) {
+export function QuotesSection({ token, showToast, businessId, businesses = [] }) {
   const { t, lang } = useI18n();
   const loc = localeDe(lang);
   const fmtDate = (d) => fmtDateL(d, loc);
@@ -826,7 +695,7 @@ function QuotesSection({ token, showToast, businessId, businesses = [] }) {
 // ══════════════════════════════════════════════════════════════════════════════
 // SECTION: SHOWROOM (Builder)
 // ══════════════════════════════════════════════════════════════════════════════
-function ShowroomSection({ token, showToast }) {
+export function ShowroomSection({ token, showToast }) {
   const { t, lang } = useI18n();
   const loc = localeDe(lang);
   const fmtNum = (n) => fmtNumL(n, loc);
@@ -1029,7 +898,7 @@ function ShowroomSection({ token, showToast }) {
 // SECTION: PERFORMANCE / TRUST CENTER
 // ══════════════════════════════════════════════════════════════════════════════
 
-function PerformanceSection({ token, user }) {
+export function PerformanceSection({ token, user }) {
   const { t } = useI18n();
   const valide = estValide(useValidationPartenaire(token));
   const [data, setData]       = useState(null);
@@ -1166,92 +1035,9 @@ function PerformanceSection({ token, user }) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// SECTION: SOCIÉTÉ (liens vers certification existante)
-// ══════════════════════════════════════════════════════════════════════════════
-function CompanySection({ token }) {
-  const { t } = useI18n();
-  const valide = estValide(useValidationPartenaire(token));
-  return (
-    <div className={styles.section}>
-      {valide && <CompteVerifie />}
-      <div className={styles.sectionHeader}>
-        <div>
-          <h2 className={styles.sectionTitle}><Building2 size={18} aria-hidden="true" /> {t("pms.q.company")}</h2>
-          {/* Référentiel unique (23/12/2026) : la certification en huit étapes
-              est retirée, un seul dossier par partenaire. */}
-          <p className={styles.sectionSub}>{t("pms.c.pieces")}</p>
-        </div>
-        <Link to="/vendor/dossier" className={styles.btnPrimary}>{t("pms.c.ouvrir")}</Link>
-      </div>
-
-      <div className={styles.companyLinks}>
-        <Link to="/importer-dashboard" className={styles.companyLinkCard}>
-          <span><Globe size={18} aria-hidden="true" /></span>
-          <div>
-            <strong>{t("pms.c.profilExp")}</strong>
-            <p>{t("pms.c.profilExpDesc")}</p>
-          </div>
-          <span>→</span>
-        </Link>
-        <Link to="/importer-dashboard" className={styles.companyLinkCard}>
-          <span><Package size={18} aria-hidden="true" /></span>
-          <div>
-            <strong>{t("pms.c.tbIe")}</strong>
-            <p>{t("pms.c.tbIeDesc")}</p>
-          </div>
-          <span>→</span>
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// SECTION: FLOTTE (liens vers pages véhicules)
-// ══════════════════════════════════════════════════════════════════════════════
-function FleetSection() {
-  const { t } = useI18n();
-  return (
-    <div className={styles.section}>
-      <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}><Car size={18} aria-hidden="true" /> {t("pms.fl.titre")}</h2>
-      </div>
-      <div className={styles.fleetCards}>
-        {[
-          { icon:<Plus size={18} aria-hidden="true" />, cle:"ajouter", title:"Ajouter un véhicule",        desc:"Publier une nouvelle annonce",                        to:"/vendor/publish"       },
-          { icon:<ClipboardList size={18} aria-hidden="true" />, cle:"annonces", title:"Mes annonces",               desc:"Gérer l'inventaire de mes véhicules",                 to:"/vendor/dashboard"     },
-          { icon:<BarChart3 size={18} aria-hidden="true" />, cle:"ie", title:"Import/Export Listings",     desc:"Mes annonces pour l'export international",           to:"/importer-dashboard"   },
-          { icon:<Upload size={18} aria-hidden="true" />, cle:"importer", title:"Importer ma flotte",         desc:"Fichier Excel/CSV ou Google Sheet — import en masse", to:"/partner-fleet-import" },
-          { icon:<Link2 size={18} aria-hidden="true" />, cle:"api", title:"Synchronisation API",        desc:"Connecter votre système externe (à venir)",           soon:true                  },
-        ].map((c) => (
-          c.soon ? (
-            <div key={c.title} className={`${styles.fleetCard} ${styles.fleetCardSoon}`}>
-              <span className={styles.fleetCardIcon}><Ico e={c.icon} /></span>
-              <div>
-                <strong>{libelleOu(t, `pms.fl.${c.cle}`, c.title)} <span className={styles.soonBadge}>{t("pms.fl.bientot")}</span></strong>
-                <p>{libelleOu(t, `pms.fl.${c.cle}Desc`, c.desc)}</p>
-              </div>
-            </div>
-          ) : (
-            <Link to={c.to} key={c.title} className={styles.fleetCard}>
-              <span className={styles.fleetCardIcon}><Ico e={c.icon} /></span>
-              <div>
-                <strong>{libelleOu(t, `pms.fl.${c.cle}`, c.title)}</strong>
-                <p>{libelleOu(t, `pms.fl.${c.cle}Desc`, c.desc)}</p>
-              </div>
-              <span>→</span>
-            </Link>
-          )
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
 // SECTION: ANALYTICS
 // ══════════════════════════════════════════════════════════════════════════════
-function AnalyticsSection({ token }) {
+export function AnalyticsSection({ token }) {
   const { t } = useI18n();
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
@@ -1328,263 +1114,6 @@ function AnalyticsSection({ token }) {
       <div style={{ marginTop:24 }}>
         <Link to="/stats" className={styles.btnSecondary}>{t("pms.a.stats")}</Link>
       </div>
-    </div>
-  );
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// SECTION: FOUNDING PARTNER ONBOARDING
-// ══════════════════════════════════════════════════════════════════════════════
-function OnboardingSection({ token }) {
-  const { t, lang } = useI18n();
-  const loc = localeDe(lang);
-  // Adhésion en ligne (23/12/2026) : plus de candidature ni de LOI à suivre ici.
-  // Trois cas : fondateur en cours, offre retirée, ou pas encore adhéré.
-  const offre = useOffrePartenaire();
-  const [etat, setEtat] = useState(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    setError(false);
-    fetch("/api/partner-onboarding/adhesion", { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("adhesion"))))
-      .then(setEtat)
-      .catch(() => setError(true));
-  }, [token]);
-
-  if (error) return <div className={styles.emptyHint}>{t("pms.o.erreur")}</div>;
-  if (!etat) return <div className={styles.loader}>{t("pms.chargement")}</div>;
-
-  const titre = (
-    <h2 style={{ fontSize:"1.3rem", fontWeight:700, margin:"0 0 .5rem", color:"#1e293b" }}>
-      <Crown size={18} aria-hidden="true" /> {t("pms.o.titre")}
-    </h2>
-  );
-
-  if (etat.fondateur) {
-    return (
-      <div className={styles.section}>
-        {titre}
-        <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
-          {etat.finOffre
-            ? t("pms.o.activeJusqu", { date: new Date(etat.finOffre).toLocaleDateString(loc, { day:"numeric", month:"long", year:"numeric" }) })
-            : t("pms.o.active")}
-        </p>
-        <Link to="/partner-onboarding" className={styles.btnPrimary}>{t("pms.o.voir")}</Link>
-      </div>
-    );
-  }
-  if (etat.retire) {
-    return (
-      <div className={styles.section}>
-        {titre}
-        <p style={{ color:"#475569", margin:0, lineHeight:1.6 }}>
-          {etat.dossier?.motifRetrait
-            ? t("pms.o.retireMotif", { motif: etat.dossier.motifRetrait })
-            : t("pms.o.retire")}
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className={styles.section}>
-      {titre}
-      <p style={{ color:"#475569", margin:"0 0 1rem", lineHeight:1.6 }}>
-        {t("pms.o.non")}
-      </p>
-      {offre.ouverte
-        ? <Link to="/partner-onboarding" className={styles.btnPrimary}>{t("pms.o.decouvrir")}</Link>
-        : <p style={{ color:"#475569", margin:0 }}>{t("pms.o.terminee")} <Link to="/plans">{t("pms.o.formules")}</Link>.</p>}
-    </div>
-  );
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
-// COMPOSANT PRINCIPAL PMS DASHBOARD
-// ══════════════════════════════════════════════════════════════════════════════
-const NAV_ITEMS = [
-  { id:"home",        icon:<House size={18} aria-hidden="true" />, label:"Accueil"           },
-  { id:"onboarding",  icon:<Crown size={18} aria-hidden="true" />, label:"Partenaire Fondateur"  },
-  { id:"company",     icon:<Building2 size={18} aria-hidden="true" />, label:"Mon Entreprise"    },
-  { id:"showroom",    icon:<Store size={18} aria-hidden="true" />, label:"Mon Showroom"      },
-  { id:"fleet",       icon:<Car size={18} aria-hidden="true" />, label:"Flotte"            },
-  { id:"leads",       icon:<Target size={18} aria-hidden="true" />, label:"Leads"             },
-  { id:"quotes",      icon:<FileText size={18} aria-hidden="true" />, label:"Devis"             },
-  { id:"analytics",   icon:<BarChart3 size={18} aria-hidden="true" />, label:"Analytics"         },
-  { id:"performance", icon:<Star size={18} aria-hidden="true" />, label:"Score & Trust"     },
-  null, // separator
-  // Barre allégée (lot S3, 31/12) : un seul retour, « ← Mon espace », en bas ;
-  // Commandes, Messages, identité, formule et Outils Pro se rejoignent depuis
-  // Mon espace et Mon compte — plus de liens en double ici.
-  { id:"support",     icon:<LifeBuoy size={18} aria-hidden="true" />, label:"Assistance",   to:"/vendor/pro?onglet=support" },
-];
-
-export default function PartnerPMSDashboard() {
-  const { t } = useI18n();
-  const { user, token } = useAuth();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { addToast } = useToast();
-  const [activeSection, setActiveSection] = useState(searchParams.get("section") || "home");
-  // Rubrique « Founding Partner » réservée aux participants (2026-12-10) :
-  // un partenaire gratuit sans dossier voyait un dossier « Brouillon » qui ne
-  // le concernait pas. Toujours joignable par ?section=onboarding.
-  const [aDossierFondateur, setADossierFondateur] = useState(false);
-  useEffect(() => {
-    if (!token) return;
-    fetch("/api/partner-onboarding/my/all", { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setADossierFondateur((d?.onboardings || []).length > 0))
-      .catch(() => {});
-  }, [token]);
-  const navVisible = NAV_ITEMS.filter((n) => !n || n.id !== "onboarding" || user?.isFounder || aDossierFondateur || activeSection === "onboarding");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  // ── Entités (PartnerBusiness) — un partenaire opérant plusieurs entreprises
-  // (voir PartnerBusinessManager) doit pouvoir cloisonner ses leads/devis/
-  // commandes par entité au lieu de tout voir mélangé. Le sélecteur ne
-  // s'affiche que s'il y a au moins 2 entités — inutile sinon.
-  const [businesses, setBusinesses] = useState([]);
-  const [businessId, setBusinessId] = useState("");
-
-  useEffect(() => {
-    if (!token) return;
-    fetch("/api/partner/businesses", { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.ok ? r.json() : { businesses: [] })
-      .then((d) => setBusinesses(d.businesses || []))
-      .catch(() => {});
-  }, [token]);
-
-  const showToast = (msg, type = "info") => addToast?.(msg, type);
-
-  const onNav = (section) => {
-    setActiveSection(section);
-    setSidebarOpen(false);
-    window.scrollTo(0, 0);
-  };
-
-  useEffect(() => {
-    if (!user) { navigate("/login?redirect=/partner-pms"); return; }
-    if (!["partenaire", "admin"].includes(user.role)) { navigate("/register?role=partenaire"); }
-  }, [user, navigate]);
-
-  // « Ma flotte » au Pro (découpage des formules, exploitant 31/12/2026) :
-  // l'accord Fondateur et la fiche entreprise (qui renvoie au dossier)
-  // restent ouverts ; le reste de l'espace montre ce qu'il contient.
-  const outilsEspace = useOutils();
-  const SECTIONS_OUVERTES = ["onboarding", "company"];
-  const renderSection = () => {
-    if (outilsEspace.ferme("maFlotte") && !SECTIONS_OUVERTES.includes(activeSection)) {
-      return (
-        <VerrouPanneau planRequis={outilsEspace.planRequis("maFlotte")} titre={t("vrp.flotte.titre")} texte={t("vrp.flotte.texte")}
-          contenu={[t("vrp.flotte.c1"), t("vrp.flotte.c2"), t("vrp.flotte.c3"), t("vrp.flotte.c4"), t("vrp.flotte.c5"), t("vrp.flotte.c6")]} />
-      );
-    }
-    switch (activeSection) {
-      case "home":        return <HomeSection token={token} user={user} onNav={onNav} businessId={businessId} />;
-      case "onboarding":  return <OnboardingSection token={token} />;
-      case "company":     return <CompanySection token={token} />;
-      case "showroom":    return <ShowroomSection token={token} showToast={showToast} />;
-      case "fleet":       return <FleetSection />;
-      case "leads":       return <LeadsSection token={token} showToast={showToast} businessId={businessId} businesses={businesses} />;
-      case "quotes":      return <QuotesSection token={token} showToast={showToast} businessId={businessId} businesses={businesses} />;
-      case "analytics":   return <AnalyticsSection token={token} />;
-      case "performance": return <PerformanceSection token={token} user={user} />;
-      default:            return <HomeSection token={token} user={user} onNav={onNav} businessId={businessId} />;
-    }
-  };
-
-  // Mesure d'usage des rubriques (étape 5, 2026-12-09).
-  useEffect(() => { noterOuvertureEspace(token, "outils-avances", activeSection); }, [token, activeSection]);
-
-  const itemActif = NAV_ITEMS.find((n) => n?.id === activeSection);
-  const activeLabel = itemActif ? libelleOu(t, `pms.nav.${itemActif.id}`, itemActif.label) : t("pms.nav.home");
-
-  return (
-    <div className={styles.pms}>
-      {/* ── Sidebar ── */}
-      <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
-        <div className={styles.sidebarHeader}>
-          <div className={styles.sidebarLogo}>
-            <span className={styles.sidebarLogoIcon}><Handshake size={18} aria-hidden="true" /></span>
-            <span className={styles.sidebarLogoText}>{t("pms.m.outils")}</span>
-          </div>
-          <button className={styles.sidebarClose} onClick={() => setSidebarOpen(false)}>✕</button>
-        </div>
-
-        {/* Infos partenaire */}
-        <div className={styles.sidebarUser}>
-          <div className={styles.sidebarAvatar}>{user?.firstName?.[0]}{user?.lastName?.[0]}</div>
-          <div className={styles.sidebarUserInfo}>
-            <span className={styles.sidebarUserName}>{user?.firstName} {user?.lastName}</span>
-            <span className={styles.sidebarUserRole}>{t("pms.m.partenaire")}</span>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className={styles.sidebarNav}>
-          {navVisible.map((item, i) => {
-            if (!item) return <div key={i} className={styles.navDivider} />;
-            if (item.to) {
-              return (
-                <Link key={item.id} to={item.to} className={styles.navItem}>
-                  <span className={styles.navIcon}><Ico e={item.icon} /></span>
-                  <span className={styles.navLabel}>{libelleOu(t, `pms.nav.${item.id}`, item.label)}</span>
-                  <span className={styles.navExternal}>↗</span>
-                </Link>
-              );
-            }
-            return (
-              <button
-                key={item.id}
-                className={`${styles.navItem} ${activeSection === item.id ? styles.navItemActive : ""}`}
-                onClick={() => onNav(item.id)}
-              >
-                <span className={styles.navIcon}><Ico e={item.icon} /></span>
-                <span className={styles.navLabel}>{libelleOu(t, `pms.nav.${item.id}`, item.label)}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className={styles.sidebarFooter}>
-          <Link to={`/showroom/${user?._id || user?.id || ""}`} className={styles.sidebarFooterLink}><Eye size={18} aria-hidden="true" /> {t("pms.m.showroomPublic")}</Link>
-          <Link to="/vendor/dashboard" className={styles.sidebarFooterLink}>{t("pms.m.monEspace")}</Link>
-        </div>
-      </aside>
-
-      {/* ── Overlay mobile ── */}
-      {sidebarOpen && <div className={styles.sidebarOverlay} onClick={() => setSidebarOpen(false)} />}
-
-      {/* ── Contenu principal ── */}
-      <main className={styles.main}>
-        {/* Top bar mobile */}
-        <div className={styles.topBar}>
-          <button className={styles.menuBtn} onClick={() => setSidebarOpen(true)} aria-label={t("pms.m.menu")}><Menu size={22} aria-hidden="true" /></button>
-          <span className={styles.topBarTitle}>{activeLabel}</span>
-          <div className={styles.topBarRight}>
-            {businesses.length > 1 && (
-              <select
-                value={businessId}
-                onChange={(e) => setBusinessId(e.target.value)}
-                title={t("pms.m.filtrer")}
-                style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: ".82rem", marginRight: 8 }}
-              >
-                <option value="">{t("pms.m.toutes")}</option>
-                {businesses.map((b) => (
-                  <option key={b._id} value={b._id}>{b.companyName}</option>
-                ))}
-              </select>
-            )}
-            <Link to="/vendor/publish" className={styles.topBarAction}>{t("pms.m.vehicule")}</Link>
-          </div>
-        </div>
-
-        {/* Contenu de la section active */}
-        <div className={styles.content}>
-          {renderSection()}
-        </div>
-      </main>
     </div>
   );
 }

@@ -63,14 +63,14 @@ const ADMIN_ID = process.env.VERIF_ADMIN_ID, ADMIN_PWD = process.env.VERIF_ADMIN
 const PAGES_PUBLIQUES = ["/", "/catalogue", "/catalogue?mode=Acheter", "/catalogue?mode=Autres", "/catalogue?mode=Pieces", "/activites/marrakech", "/pieces-detachees/volkswagen", "/plans", "/services", "/login", "/register",
   "/pourquoi", "/partenaires", "/faq", "/import-export", "/import-export/listings", "/cgu", "/privacy", "/stats", "/transit/inscription"];
 const PAGES_CONNECTEES = ["/dashboard", "/profile", "/favorites", "/alertes", "/loyalty", "/kyc", "/cart", "/vendor/dashboard",
-  "/vendor/pro", "/vendor/dossier", "/vendor/publish", "/vendor/submit-activity", "/vendor/submit-part", "/partner-onboarding", "/partner-certification", "/partner-pms", "/importer-dashboard", "/mes-importations"];
+  "/vendor/dashboard?tab=statistiques", "/vendor/dashboard?tab=assistance", "/vendor/dossier", "/vendor/publish", "/vendor/submit-activity", "/vendor/submit-part", "/partner-onboarding", "/partner-certification", "/vendor/dashboard?tab=prospects", "/vendor/dashboard?tab=vitrine", "/importer-dashboard", "/mes-importations"];
 const ECRANS = [
   { nom: "mobile", width: 390, height: 844, mobile: true },
   { nom: "bureau", width: 1440, height: 900, mobile: false },
 ];
 // Bruit connu, sans effet utilisateur : repli géoloc pour une IP non
 // localisable, télémétrie, favicon, et le 403 VOULU d'une statistique
-// réservée aux abonnés (PLAN_REQUIS) sur /vendor/pro.
+// réservée aux abonnés (PLAN_REQUIS) dans Mon espace › Statistiques.
 // Messages internes du cœur Tesseract en initialisation multilingue, émis en
 // console.error, sans effet : reproduits en Node sans navigateur ni CSP, la
 // reconnaissance aboutit ensuite (vérifié : « ABC 123 » lu à 81 %).

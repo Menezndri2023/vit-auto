@@ -42,7 +42,7 @@ const PUBLIQUES = ["/", "/catalogue", "/catalogue?mode=Acheter", "/catalogue?mod
   "/login", "/register", "/pourquoi", "/partenaires", "/faq", "/import-export", "/import-export/listings", "/cgu", "/privacy", "/help"];
 const CLIENT = ["/dashboard", "/profile", "/favorites", "/loyalty", "/kyc", "/cart",
   "/dashboard#chat", "/dashboard#conversation", "/profile#suppression", "/dashboard#notifications", "/#menu"];
-const PARTENAIRE = ["/vendor/dashboard#conversation", "/vendor/dashboard", "/vendor/dashboard?tab=annonces", "/vendor/dashboard?tab=calendrier", "/vendor/pro", "/vendor/publish", "/vendor/submit-activity", "/vendor/submit-part", "/partner-pms", "/partner-onboarding"];
+const PARTENAIRE = ["/vendor/dashboard#conversation", "/vendor/dashboard", "/vendor/dashboard?tab=annonces", "/vendor/dashboard?tab=calendrier", "/vendor/dashboard?tab=statistiques", "/vendor/dashboard?tab=assistance", "/vendor/publish", "/vendor/submit-activity", "/vendor/submit-part", "/vendor/dashboard?tab=prospects", "/vendor/dashboard?tab=vitrine", "/partner-onboarding"];
 
 // Pages dynamiques : premières annonces semées par apiLocale.mjs.
 async function pagesDynamiques() {

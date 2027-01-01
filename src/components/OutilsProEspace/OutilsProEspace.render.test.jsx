@@ -1,0 +1,80 @@
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { screen, within } from "@testing-library/react";
+import { renderPage, connecter, simulerApi, utilisateurTest } from "../../test/renderPage";
+import { oublierOutils } from "../../hooks/useOutils";
+import VendorDashboard from "../../pages/VendorDashboard";
+
+// Un seul espace partenaire (exploitant, 01/01/2027) : les rubriques des
+// anciennes pages « Ma flotte » (/partner-pms) et « Outils Pro » (/vendor/pro)
+// sont des onglets de Mon espace, groupe « Outils Pro ».
+const ATTENTE = { timeout: 5000 };
+const LEAD = { _id: "l1", status: "nouveau", urgency: "urgent", buyer: { name: "Karim" }, vehicle: { make: "Dacia" }, createdAt: "2026-12-20T10:00:00Z" };
+const PRO_OUVERT = { statut: "plan", plan: "business", outils: { maFlotte: { ouvert: true }, crmLeadsDevis: { ouvert: true }, showroom: { ouvert: true } } };
+
+function ouvrir({ route, lang = "fr", extra = {}, routes = {} }) {
+  localStorage.setItem("vit_lang", lang);
+  const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", firstName: "Sara", ...extra });
+  connecter(p);
+  simulerApi({ user: p, routes: {
+    "/api/subscriptions/outils": PRO_OUVERT,
+    "/api/pms/leads/l1": LEAD,
+    "/api/pms/leads": { leads: [LEAD], total: 1 },
+    "/api/partner/businesses": { businesses: [] },
+    ...routes,
+  } });
+  return renderPage(<VendorDashboard />, { route, path: "/vendor/dashboard" });
+}
+const barre = () => document.querySelector("nav");
+
+describe("Mon espace — groupe Outils Pro", () => {
+  beforeEach(() => oublierOutils());
+  afterEach(() => localStorage.removeItem("vit_lang"));
+
+  it("les six outils sont des onglets de Mon espace, après la séparation", async () => {
+    ouvrir({ route: "/vendor/dashboard?tab=prospects", extra: { partnerActivity: "loueur" } });
+    expect(await screen.findByText("Karim", undefined, ATTENTE)).toBeTruthy();
+    const nav = within(barre());
+    expect(nav.getByText("Outils Pro")).toBeTruthy();
+    for (const nom of [/Prospects et devis/, /Vitrine/, /Statistiques/, /Équipe/, /^API/, /Assistance/]) {
+      expect(nav.getByRole("button", { name: nom }), String(nom)).toBeTruthy();
+    }
+    // Plus aucun lien vers les anciennes pages.
+    expect(document.querySelector('a[href^="/vendor/pro"], a[href^="/partner-pms"]')).toBeNull();
+    // Sous-vues des prospects.
+    for (const nom of ["Mes prospects", "Devis", "Résumé"]) expect(screen.getByRole("button", { name: nom })).toBeTruthy();
+  });
+
+  it("en arabe : liste des prospects traduite (statut, urgence, filtres)", async () => {
+    ouvrir({ route: "/vendor/dashboard?tab=prospects", lang: "ar", extra: { partnerActivity: "loueur" } });
+    expect(await screen.findByText("Karim", undefined, ATTENTE)).toBeTruthy();
+    expect(screen.getByText("إدارة العملاء المحتملين")).toBeTruthy();
+    expect(screen.getByText("عاجل!")).toBeTruthy();
+    expect(within(barre()).getByText("أدوات Pro")).toBeTruthy();
+    expect(screen.queryByText("Gestion des Leads")).toBeNull();
+  });
+
+  it("formule gratuite : le verrou « Ma flotte » montre ce que l'outil contient, le cadenas est sur l'onglet", async () => {
+    ouvrir({ route: "/vendor/dashboard?tab=vitrine", extra: { partnerActivity: "loueur" },
+      routes: { "/api/subscriptions/outils": { statut: "gratuit", plan: "free", outils: { maFlotte: { ouvert: false, planRequis: "business" } } } } });
+    const panneau = await screen.findByRole("region", { name: /Ma flotte — outils de gestion/ }, ATTENTE);
+    expect(within(panneau).getByRole("link", { name: /Pro/ }).getAttribute("href")).toBe("/plans");
+    const onglet = within(barre()).getByRole("button", { name: /Vitrine/ });
+    expect(within(onglet).getByLabelText(/Pro/)).toBeTruthy();
+  });
+
+  it("chauffeur : ni prospects ni API", async () => {
+    ouvrir({ route: "/vendor/dashboard?tab=statistiques", extra: { partnerActivity: "chauffeur" } });
+    await screen.findByRole("button", { name: /Vitrine/ }, ATTENTE);
+    const nav = within(barre());
+    expect(nav.queryByRole("button", { name: /Prospects et devis/ })).toBeNull();
+    expect(nav.queryByRole("button", { name: /^API/ })).toBeNull();
+    expect(nav.getByRole("button", { name: /Vitrine/ })).toBeTruthy();
+    expect(nav.getByRole("button", { name: /Assistance/ })).toBeTruthy();
+  });
+
+  it("notification « nouveau prospect » (?lead=) : la fiche du prospect s'ouvre", async () => {
+    ouvrir({ route: "/vendor/dashboard?tab=prospects&lead=l1", extra: { partnerActivity: "vendeur" } });
+    // La fiche ouverte a un bouton de fermeture « ✕ » en plus de la liste.
+    expect(await screen.findByRole("button", { name: "✕" }, ATTENTE)).toBeTruthy();
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, fireEvent } from "@testing-library/react";
 import { renderPage, connecter, simulerApi, utilisateurTest } from "../test/renderPage";
 import { _oublierMesures } from "../utils/mesureEspace";
 import VendorDashboard from "./VendorDashboard";
@@ -25,15 +25,15 @@ describe("Espace partenaire unifié", () => {
     }
   });
 
-  // Lot C (2026-12-10) : « Espace Pro » et « Outils avancés » réunis en une
-  // seule entrée « Outils Pro » → /vendor/pro (onglet Outils avancés).
-  it("Mon espace donne accès aux Outils Pro par une seule entrée, et mesure la rubrique ouverte", async () => {
+  // Un seul espace partenaire (01/01/2027) : les Outils Pro sont des onglets
+  // de Mon espace ; le bouton « Outils Pro » de l'en-tête ouvre le premier.
+  it("Mon espace donne accès aux Outils Pro sans changer de page, et mesure la rubrique ouverte", async () => {
     const p = utilisateurTest("partenaire", { kycStatus: "VERIFIE", sellerType: "loueur" });
     connecter(p);
     const { fetchSimule } = simulerApi({ user: p });
     renderPage(<VendorDashboard />, { route: "/vendor/dashboard?tab=commandes", path: "/vendor/dashboard" });
-    const outils = await screen.findByRole("link", { name: /Outils Pro/ }, ATTENTE);
-    expect(outils.getAttribute("href")).toBe("/vendor/pro");
+    const outils = await screen.findByRole("button", { name: /Outils Pro/ }, ATTENTE);
+    expect(document.querySelector('a[href^="/vendor/pro"], a[href^="/partner-pms"]')).toBeNull();
     // Aucune seconde entrée vers les outils (« Passer à l'Espace Pro » de la
     // carte « Ma formule » mène aux formules, /plans — pas aux outils).
     expect(screen.queryAllByRole("link", { name: /Outils avancés|Espace Pro/ }).filter((a) => a.getAttribute("href") !== "/plans")).toHaveLength(0);
@@ -42,6 +42,12 @@ describe("Espace partenaire unifié", () => {
       const mesure = fetchSimule.mock.calls.find(([url]) => String(url).includes("/api/analytics/espace-partenaire"));
       expect(mesure).toBeTruthy();
       expect(JSON.parse(mesure[1].body)).toEqual({ espace: "mon-espace", rubrique: "commandes" });
+    }, ATTENTE);
+
+    fireEvent.click(outils);
+    await waitFor(() => {
+      const mesures = fetchSimule.mock.calls.filter(([url]) => String(url).includes("/api/analytics/espace-partenaire")).map(([, o]) => JSON.parse(o.body));
+      expect(mesures).toContainEqual({ espace: "mon-espace", rubrique: "prospects" });
     }, ATTENTE);
   });
 });

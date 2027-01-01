@@ -151,7 +151,7 @@ export default function MaFormule({ statut, plan, finLe, miseEnAvant, commission
       )}
 
       <div className={styles.actions}>
-        {statut === "offre" && <Link to="/vendor/pro" className={styles.lien}>{t("mfo.outilsPro")}</Link>}
+        {statut === "offre" && <Link to="/vendor/dashboard?tab=statistiques" className={styles.lien}>{t("mfo.outilsPro")}</Link>}
         {statut === "gratuit" && <Link to="/plans" className={styles.lien}>{t("mfo.passerPro")}</Link>}
         {statut === "gratuit" && offre.ouverte && <Link to="/partner-onboarding" className={styles.lien} data-rejoindre-offre>{t("mfo.rejoindre")}</Link>}
         {statut === "abonne" && palier !== "exportateur" && <Link to="/plans" className={styles.lien}>{t("mfo.voirPremium")}</Link>}

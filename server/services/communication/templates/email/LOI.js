@@ -61,7 +61,7 @@ export function agreementSignedTemplate({ firstName, companyName, commissionRate
       ✓ Showroom public sur la plateforme
     `, "success")}
 
-    ${btn("Accéder à mon tableau de bord", dashboardUrl || BRAND.baseUrl + "/partner-pms", "primary")}
+    ${btn("Accéder à mon tableau de bord", dashboardUrl || BRAND.baseUrl + "/vendor/dashboard", "primary")}
     ${signature("L'équipe VIT AUTO Partenaires")}
     ${trackingPixel}
   `;

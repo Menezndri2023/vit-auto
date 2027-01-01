@@ -579,7 +579,7 @@ const VendorPublish = () => {
               <div>
                 <strong>{t("pub.ie.refusee")}</strong>
                 {ieProfile.rejectionReason && <p style={{ margin: "4px 0 8px", color: "#7f1d1d", fontSize: ".85rem" }}>{t("dos.motif", { m: ieProfile.rejectionReason })}</p>}
-                <Link to="/vendor/pro?onglet=support" style={{ display: "inline-block", padding: "9px 20px", background: "#ef4444", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
+                <Link to="/vendor/dashboard?tab=assistance" style={{ display: "inline-block", padding: "9px 20px", background: "#ef4444", color: "#fff", borderRadius: 10, fontWeight: 700, textDecoration: "none", fontSize: ".88rem" }}>
                   {t("pub.ie.support")}
                 </Link>
               </div>

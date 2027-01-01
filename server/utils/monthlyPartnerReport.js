@@ -93,7 +93,7 @@ export async function envoyerRapportsMensuels(maintenant = new Date()) {
         type: "system",
         titre: `📈 Votre bilan de ${moisPrecedent}`,
         message: composerMessage(body.resume, moisPrecedent),
-        lien: "/vendor/pro",
+        lien: "/vendor/dashboard?tab=statistiques",
       });
 
       // Marqué APRÈS l'envoi : en cas d'échec, le rapport sera retenté au

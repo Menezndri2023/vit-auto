@@ -55,7 +55,7 @@ export async function accorderEssai(vendorId, planTier, { jours = DUREE_ESSAI_JO
     type: "system",
     titre: "🎁 Votre essai VIT AUTO est ouvert",
     message: `Le plan « ${planTier} » est actif gratuitement jusqu'au ${endDate.toLocaleDateString("fr-FR")}. Classement prioritaire, mises en avant incluses, statistiques et assistance prioritaire — sans engagement.`,
-    lien: "/vendor/pro",
+    lien: "/vendor/dashboard?tab=statistiques",
   }).catch((e) => logger.error("notification essai (non bloquant) :", e.message));
 
   return { ok: true, subscription: sub, endDate };
