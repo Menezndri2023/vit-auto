@@ -12,6 +12,8 @@ router.get("/", a.getActivities);
 // ── Partenaire authentifié ────────────────────────────────
 router.post("/", authenticate, a.createActivity);
 router.get("/mine", authenticate, a.getMyActivities);
+// Import par fichier (lot I2, 31/12/2026) — ouvert à tous les partenaires loisirs.
+router.post("/import", authenticate, a.importActivities);
 router.post("/bulk-delete", authenticate, a.bulkDeleteActivities);
 router.post("/:id/blackout", authenticate, validateObjectId(), a.addActivityBlackout);
 router.delete("/:id/blackout/:blackoutId", authenticate, validateObjectId(), validateObjectId("blackoutId"), a.removeActivityBlackout);

@@ -24,7 +24,7 @@ export default {
   "cmp.reservations": { fr: "Réservations, commandes, calendrier et messagerie", en: "Bookings, orders, calendar and messaging", ar: "الحجوزات والطلبات والتقويم والمراسلة", es: "Reservas, pedidos, calendario y mensajería", zh: "预订、订单、日历和消息" },
   "cmp.recu": { fr: "Reçu VIT AUTO à chaque réservation", en: "VIT AUTO receipt for every booking", ar: "إيصال VIT AUTO لكل حجز", es: "Recibo VIT AUTO en cada reserva", zh: "每笔预订的 VIT AUTO 收据" },
   "cmp.pagePublique": { fr: "Page partenaire publique", en: "Public partner page", ar: "صفحة شريك عامة", es: "Página pública de socio", zh: "公开的合作伙伴页面" },
-  "cmp.import": { fr: "Import de flotte ou de catalogue par fichier", en: "Fleet or catalogue import from a file", ar: "استيراد الأسطول أو الكتالوج من ملف", es: "Importación de flota o catálogo por archivo", zh: "通过文件导入车队或目录" },
+  "cmp.import": { fr: "Import de vos annonces par fichier", en: "Import your listings from a file", ar: "استيراد إعلاناتك من ملف", es: "Importación de sus anuncios por archivo", zh: "通过文件导入您的广告" },
   "cmp.acces": { fr: "Accès utilisateurs", en: "User access", ar: "حسابات المستخدمين", es: "Accesos de usuario", zh: "用户账号" },
   "cmp.assistance": { fr: "Assistance", en: "Support", ar: "الدعم", es: "Soporte", zh: "客服支持" },
   "cmp.vitrine": { fr: "Vitrine à partager : lien court, QR code", en: "Shareable storefront: short link, QR code", ar: "واجهة قابلة للمشاركة: رابط قصير، رمز QR", es: "Escaparate para compartir: enlace corto, código QR", zh: "可分享店铺：短链接、二维码" },

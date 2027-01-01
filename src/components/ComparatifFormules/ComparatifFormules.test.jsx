@@ -20,21 +20,25 @@ describe("Comparatif des formules", () => {
       expect(cases(ligne(nom)).map(inclus), nom).toEqual([false, true, true]);
     }
     expect(cases(ligne("Accès API")).map(inclus)).toEqual([false, false, true]);
-    expect(cases(ligne("Import de flotte ou de catalogue par fichier")).map(inclus)).toEqual([true, true, true]);
+    expect(cases(ligne("Import de vos annonces par fichier")).map(inclus)).toEqual([true, true, true]);
     expect(cases(ligne("Annonces actives par métier")).map((td) => td.textContent)).toEqual(["5", "100", "Illimitées"]);
     expect(screen.queryByText("Offre Fondateur")).toBeNull();
   });
 
-  it("l'import par fichier suit le métier : présent pour la location, absent pour les loisirs", () => {
+  it("l'import par fichier suit le métier : présent pour la location, l'export et les loisirs, absent pour le chauffeur", () => {
     const { unmount } = renderPage(<ComparatifFormules secteur="loueur" />);
-    expect(screen.getByRole("rowheader", { name: "Import de flotte ou de catalogue par fichier" })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeInTheDocument();
     unmount();
     // L'exportateur importe ses annonces export par fichier (même outil que la flotte).
     const exp = renderPage(<ComparatifFormules secteur="exportateur" />);
-    expect(screen.getByRole("rowheader", { name: "Import de flotte ou de catalogue par fichier" })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeInTheDocument();
     exp.unmount();
-    renderPage(<ComparatifFormules secteur="loisirs" />);
-    expect(screen.queryByRole("rowheader", { name: "Import de flotte ou de catalogue par fichier" })).toBeNull();
+    // Loisirs : import des activités par fichier (lot I2, 31/12) ; le chauffeur n'a pas d'import.
+    const loisirs = renderPage(<ComparatifFormules secteur="loisirs" />);
+    expect(screen.getByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeInTheDocument();
+    loisirs.unmount();
+    renderPage(<ComparatifFormules secteur="chauffeur" />);
+    expect(screen.queryByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeNull();
   });
 
   it("offre ouverte : 4ᵉ colonne Fondateur, identique au Pro", () => {

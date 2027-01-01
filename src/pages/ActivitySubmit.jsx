@@ -17,6 +17,7 @@ import styles from "./VendorSubmit.module.css";
 import { Banknote, Camera, ClipboardList, Compass } from "lucide-react";
 import { FriseEtapes, NavEtapes } from "../components/EtapesPublication/EtapesPublication";
 import { premiereEtapeEnErreur } from "../utils/etapesPublication";
+import { lirePrefillActivite } from "../utils/brouillonImport";
 
 const MAX_PHOTOS = 8;
 
@@ -140,6 +141,34 @@ const ActivitySubmit = () => {
   const [errors,       setErrors]       = useState({});
   const [submitting,   setSubmitting]   = useState(false);
   const [result,       setResult]       = useState(null);
+
+  // Ligne d'un import de fichier à compléter (lot I2, 31/12/2026) : le
+  // formulaire s'ouvre avec ce que le fichier contenait ; les photos restent à
+  // ajouter. Lue une seule fois, puis effacée (voir utils/brouillonImport.js).
+  const userIdPrefill = user?.id || user?._id;
+  useEffect(() => {
+    const d = lirePrefillActivite(userIdPrefill);
+    if (!d) return;
+    const txt = (v) => (v === undefined || v === null ? "" : String(v));
+    if (ACTIVITY_TYPES.includes(d.activityType)) setActivityType(d.activityType);
+    if (d.title) setTitle(txt(d.title));
+    if (d.description) setDescription(txt(d.description));
+    if (["per_person", "per_session"].includes(d.priceUnit)) setPriceUnit(d.priceUnit);
+    if (Number(d.price) > 0) setPriceEntry(txt(d.price));
+    if (Number(d.durationMinutes) > 0) setDurationMinutes(Number(d.durationMinutes));
+    if (Number(d.capacity) > 0) setCapacity(Math.round(Number(d.capacity)));
+    if (d.ville) setVille(txt(d.ville));
+    if (d.adresse) setAdresse(txt(d.adresse));
+    if (d.ageMin !== undefined && d.ageMin !== "") setAgeMin(txt(d.ageMin));
+    if (d.inclus && typeof d.inclus === "object") setInclus((p) => ({ ...p, ...Object.fromEntries(Object.entries(d.inclus).filter(([k, v]) => k in p && (v === true || v === false))) }));
+    if (d.pointRendezVous) setPointRendezVous(txt(d.pointRendezVous));
+    if (d.debutantAccepte === true || d.debutantAccepte === false) setDebutantAccepte(d.debutantAccepte);
+    if (d.restrictions) setRestrictions(txt(d.restrictions));
+    if (d.horaires?.jours?.length) setHoraires({ jours: JOURS.map(([j]) => j).filter((j) => d.horaires.jours.includes(j)), debut: d.horaires.debut || HORAIRES_DEFAUT.debut, fin: d.horaires.fin || HORAIRES_DEFAUT.fin });
+    if (Array.isArray(d.langues)) setLangues(LANGUES_ACTIVITE.map(([c]) => c).filter((c) => d.langues.includes(c)));
+    success(t("ppa.importRepris"));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userIdPrefill]);
 
   const prix      = montantSaisi(priceEntry) ?? 0;
   const prixEssai = montantSaisi(essaiPriceEntry);

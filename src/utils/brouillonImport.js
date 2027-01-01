@@ -32,3 +32,26 @@ export function ecrireBrouillonPublication(userId, brouillon) {
     return true;
   } catch { return false; }
 }
+
+// ── Activités de loisirs (lot I2, 31/12/2026) ───────────────────────────────
+// Le formulaire d'activité n'a pas de brouillon automatique : la ligne à
+// compléter est déposée sous une clé à part, lue UNE fois à l'ouverture du
+// formulaire puis effacée.
+export const clePrefillActivite = (userId) => `vit_activity_prefill_v1_${userId || "anon"}`;
+
+export function ecrirePrefillActivite(userId, brouillon) {
+  if (!userId || !brouillon || typeof brouillon !== "object") return false;
+  try { localStorage.setItem(clePrefillActivite(userId), JSON.stringify(brouillon)); return true; } catch { return false; }
+}
+
+export function lirePrefillActivite(userId) {
+  if (!userId) return null;
+  try {
+    const cle = clePrefillActivite(userId);
+    const brut = localStorage.getItem(cle);
+    if (!brut) return null;
+    localStorage.removeItem(cle);
+    const d = JSON.parse(brut);
+    return d && typeof d === "object" ? d : null;
+  } catch { return null; }
+}

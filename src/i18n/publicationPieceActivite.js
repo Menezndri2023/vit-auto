@@ -131,6 +131,7 @@ const publicationPieceActivite = {
   "ppa.apLivraison": { fr: "Livraison :", en: "Delivery:", ar: "التوصيل:", es: "Entrega:", zh: "配送：" },
   "ppa.depuis": { fr: "depuis {v}", en: "from {v}", ar: "من {v}", es: "desde {v}", zh: "发自 {v}" },
   "ppa.publierPiece": { fr: "Publier la pièce", en: "Publish the part", ar: "نشر القطعة", es: "Publicar la pieza", zh: "发布配件" },
+  "ppa.importRepris": { fr: "Ligne de votre fichier reprise : vérifiez, complétez et ajoutez vos photos.", en: "Row from your file loaded: check, complete and add your photos.", ar: "تم استرجاع سطر من ملفك: تحقق وأكمل وأضف صورك.", es: "Línea de su archivo cargada: revise, complete y añada sus fotos.", zh: "已载入文件中的一行：请检查、补全并添加照片。" },
   "ppa.etape.activite": { fr: "L'activité", en: "The activity", ar: "النشاط", es: "La actividad", zh: "活动" },
   "ppa.err.prixEssai": { fr: "Prix d'essai invalide", en: "Invalid trial price", ar: "سعر التجربة غير صالح", es: "Precio de prueba no válido", zh: "体验价格无效" },
   "ppa.err.age": { fr: "Indiquez l'âge minimum (0 si tout âge, 99 au plus).", en: "Enter the minimum age (0 for all ages, 99 at most).", ar: "أدخل السن الأدنى (0 لجميع الأعمار، 99 كحد أقصى).", es: "Indique la edad mínima (0 si cualquier edad, 99 como máximo).", zh: "请填写最低年龄（不限填 0，最多 99）。" },

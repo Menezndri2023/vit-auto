@@ -26,6 +26,7 @@ import { normaliserFicheActivite, VERSION_FICHE_ACTIVITE, lignesFicheActivite } 
 import { textes, details } from "../utils/bonASavoir.js";
 import { modalitesPourReservation } from "../services/payment/modalites.js";
 import { delaiReponsePartenaire } from "../services/delaiReponse.js";
+import { lireLigneActivite, manquesActivite } from "../services/importActivites.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_ACTIVITY_IMAGE_BYTES = 6 * 1024 * 1024; // cohérent avec Vehicle/Driver
@@ -254,6 +255,94 @@ export const createActivity = async (req, res) => {
   } catch (err) {
     logger.error("createActivity:", err);
     res.status(400).json({ message: err.message || "Erreur création activité." });
+  }
+};
+
+// ── Import d'activités par fichier (lot I2, 31/12/2026) ─────────────────────
+// CSV « ; » ou « , », ou .xlsx (voir services/importActivites.js). Mêmes portes
+// que createActivity. Une ligne complète est publiée directement ; une ligne
+// incomplète revient dans `aCompleter` avec son brouillon, pour ouvrir le
+// formulaire d'activité pré-rempli. `dryRun` : contrôle sans rien créer.
+const MAX_IMPORT_ACTIVITES = 300;
+export const importActivities = async (req, res) => {
+  try {
+    if (!["partenaire", "admin"].includes(req.user.role)) return res.status(403).json({ message: "Réservé aux partenaires." });
+    const refus = refusDePublication(req.user, "importer des activités");
+    if (refus) return refuserPublication(req, res, "Activity (import)", refus);
+    const refusSecteur = refusDePerimetre(req.user, "loisirs", "importer des activités");
+    if (refusSecteur) return refuserPublication(req, res, "Activity (import)", refusSecteur);
+    const suspendu = await PartnerVerification.findOne({ userId: req.user._id, status: { $in: ["suspendu", "rejete"] } }).select("status").lean();
+    if (suspendu) {
+      return res.status(403).json({ code: "PARTNER_SUSPENDED", message: "Votre dossier partenaire est suspendu ou rejeté. Contactez le support VIT AUTO." });
+    }
+
+    const { fileBase64, fileName = "activites.csv", dryRun = false } = req.body || {};
+    if (!fileBase64 || typeof fileBase64 !== "string") return res.status(400).json({ message: "Fichier requis (CSV ou XLSX)." });
+    const buffer = Buffer.from(fileBase64.includes(",") ? fileBase64.split(",").pop() : fileBase64, "base64");
+    if (buffer.length > 5 * 1024 * 1024) return res.status(400).json({ message: "Fichier trop volumineux (5 Mo maximum)." });
+    const { parseUploadedFile } = await import("../services/vehicleImportService.js");
+    let rows;
+    try { rows = await parseUploadedFile(buffer, fileName); } catch (e) { return res.status(400).json({ message: e.message }); }
+    if (!rows.length) return res.status(400).json({ message: "Aucune ligne trouvée dans le fichier." });
+    if (rows.length > MAX_IMPORT_ACTIVITES) return res.status(400).json({ message: `Maximum ${MAX_IMPORT_ACTIVITES} lignes par import (${rows.length} trouvées).` });
+
+    let business = null;
+    if (req.body.businessId && mongoose.Types.ObjectId.isValid(req.body.businessId)) {
+      business = await PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).lean();
+    }
+    const pays = business?.country || req.user.country || null;
+    const deviseCible = await deviseDuPays(pays);
+
+    const aCompleter = [];
+    const prets = [];
+    for (const [i, row] of rows.entries()) {
+      const ligne = i + 2; // en-tête = ligne 1
+      const lue = lireLigneActivite(row);
+      const { manques, fiche } = manquesActivite(lue);
+      if (manques.length) { aCompleter.push({ ligne, titre: lue.corps.title || null, manques, brouillon: lue.brouillon }); continue; }
+      // Montant dans la devise indiquée (sinon celle du pays), enregistré dans la devise du pays.
+      let tarifs;
+      try {
+        tarifs = await normaliserSaisieTarifs({ price: lue.corps.price, prixDevise: lue.corps.devise || deviseCible }, "activite", deviseCible);
+      } catch (e) {
+        if (e.code !== "TAUX_INDISPONIBLE") throw e;
+        aCompleter.push({ ligne, titre: lue.corps.title, manques: [`Devise inconnue ou sans taux « ${lue.corps.devise} »`], brouillon: lue.brouillon });
+        continue;
+      }
+      const c = lue.corps;
+      prets.push({
+        activityType: c.activityType, title: c.title, description: c.description,
+        price: Number(tarifs.price ?? c.price), priceUnit: c.priceUnit, prixDevise: tarifs.prixDevise || deviseCible,
+        durationMinutes: Number(c.durationMinutes) > 0 ? Number(c.durationMinutes) : 60,
+        capacity: Number(c.capacity) > 0 ? Math.round(Number(c.capacity)) : 1,
+        ville: c.ville || business?.ville || "", adresse: c.adresse,
+        images: lue.photos, thumbnail: lue.photos[0],
+        ...fiche.champs,
+        owner: req.user._id, business: business?._id || null, country: pays,
+        status: "approved", publieAutoLe: new Date(),
+      });
+    }
+
+    // Quota du plan : le lot entier doit tenir (voir services/quotaAnnonces.js).
+    if (prets.length && !agitEnAdmin(req, "catalogue")) {
+      const refusQuota = await refusDeQuota(req.user, "loisirs", new Date(), prets.length);
+      if (refusQuota) return res.status(403).json({ ...refusQuota, aCompleter });
+    }
+    if (dryRun) return res.json({ dryRun: true, lignes: rows.length, valides: prets.length, aCompleter });
+
+    // create (et non insertMany) : le pre("save") du modèle pose ou retire la
+    // localisation GeoJSON — sans lui, l'index 2dsphere refuse l'insertion.
+    const creees = prets.length ? await Activity.create(prets) : [];
+    if (creees.length) {
+      cacheClear();
+      notifyAdmins("new_activity", "🎈 Import d'activités publié",
+        `${req.user.firstName || ""} ${req.user.lastName || ""} a importé ${creees.length} activité(s), publiées directement. Vous pouvez retirer celles qui ne respectent pas les règles.`,
+        "/admin?tab=activites").catch((e) => logger.error("notifyAdmins importActivities (non bloquant) :", e.message));
+    }
+    res.status(201).json({ lignes: rows.length, creees: creees.length, aCompleter });
+  } catch (err) {
+    logger.error("importActivities:", err);
+    res.status(500).json({ message: "Erreur lors de l'import." });
   }
 };
 

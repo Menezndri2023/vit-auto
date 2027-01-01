@@ -47,7 +47,9 @@ import ATraiter from "../components/ATraiter/ATraiter";
 const TOUS_ONGLETS_CONNUS = new Set(TOUS_LES_ONGLETS);
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
 import { useI18n } from "../context/I18nContext";
-import { localeDe, libelleOu } from "../utils/localeLangue";
+import { localeDe, libelleOu, pluriel } from "../utils/localeLangue";
+import { ecrirePrefillActivite } from "../utils/brouillonImport";
+import { MODELE_IMPORT_ACTIVITES } from "../constants/importActivites";
 import { libelleVehicule, CLE_CARBURANT } from "../utils/libellesVehicule";
 import styles from "./VendorDashboard.module.css";
 import VitrinePartage from "../components/VitrinePartage/VitrinePartage.jsx";
@@ -2252,6 +2254,9 @@ export default function VendorDashboard() {
   const [partEditSaving,    setPartEditSaving]    = useState(false);
   const [partImportBusy,    setPartImportBusy]    = useState(false);
   const [partImportResult,  setPartImportResult]  = useState(null); // { crees, erreurs[], lignes }
+  // Import d'activités par fichier (lot I2, 31/12/2026) : { creees, lignes, aCompleter[] }
+  const [actImportBusy,     setActImportBusy]     = useState(false);
+  const [actImportResult,   setActImportResult]   = useState(null);
   const [employmentRequests, setEmploymentRequests] = useState([]);
   const [employmentLoading,  setEmploymentLoading]  = useState(false);
   const [employmentDeclining, setEmploymentDeclining] = useState(null); // id en cours de refus
@@ -3502,6 +3507,36 @@ export default function VendorDashboard() {
     } finally { setPartImportBusy(false); }
   };
 
+  // Import d'activités (lot I2, 31/12/2026) — POST /api/activities/import. Une
+  // ligne complète est publiée ; une ligne incomplète ouvre le formulaire
+  // d'activité pré-rempli (« Publier cette ligne »).
+  const telechargerModeleActivites = () => {
+    const blob = new Blob(["\ufeff" + MODELE_IMPORT_ACTIVITES], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = "modele-import-activites.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const importerActivites = async (file) => {
+    if (!file || !token) return;
+    setActImportBusy(true); setActImportResult(null);
+    try {
+      const fileBase64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      const r = await fetch("/api/activities/import", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ fileBase64, fileName: file.name }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || t("tba.importKo"));
+      setActImportResult(d);
+      if (d.creees > 0) { toastSuccess(pluriel(t, "tba.publiees", d.creees)); loadMyActivities(); }
+    } catch (e) {
+      toastError(e.message || t("tba.importKo"));
+    } finally { setActImportBusy(false); }
+  };
+  const publierActiviteImportee = (ligne) => {
+    if (ecrirePrefillActivite(user?.id || user?._id, ligne.brouillon)) navigate("/vendor/submit-activity");
+  };
+
   const loadMyActivities = useCallback(async () => {
     if (!token) return;
     setActivityLoading(true);
@@ -4518,8 +4553,37 @@ export default function VendorDashboard() {
           {(couvreSecteur(user, "loisirs") || myActivities.length > 0) && (<>
           <div className={styles.sectionToolbar} style={{ marginTop: 32 }}>
             <h2 className={styles.sectionTitle}><Sailboat size={16} aria-hidden="true" /> {t("tb.mesActivites", { n: myActivities.length })}</h2>
-            <Link to="/vendor/submit-activity" className={styles.btnPrimary}>{t("tb.ajouter")}</Link>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <button type="button" className={styles.btnSecondary} onClick={telechargerModeleActivites}><FileText size={16} aria-hidden="true" /> {t("tb.modeleCsv")}</button>
+              <label className={styles.btnSecondary} style={{ cursor: actImportBusy ? "wait" : "pointer", margin: 0 }}>
+                {actImportBusy ? t("tb.importEnCours") : t("tb.importerFichier")}
+                <input type="file" accept=".csv,.xlsx" hidden disabled={actImportBusy} aria-label={t("tba.importer")} onChange={(e) => { importerActivites(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+              <Link to="/vendor/submit-activity" className={styles.btnPrimary}>{t("tb.ajouter")}</Link>
+            </div>
           </div>
+          {actImportResult && (
+            <div role="status" style={{ background: actImportResult.aCompleter?.length ? "#fffbeb" : "#f0fdf4", border: `1.5px solid ${actImportResult.aCompleter?.length ? "#fde68a" : "#bbf7d0"}`, borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: ".85rem" }}>
+              <strong>{t("tba.resultat", { c: actImportResult.creees, l: actImportResult.lignes })}</strong>
+              {actImportResult.aCompleter?.length > 0 && (<>
+                <p style={{ margin: "6px 0 4px", color: "#92400e" }}>{pluriel(t, "tba.aCompleter", actImportResult.aCompleter.length)}</p>
+                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
+                  {actImportResult.aCompleter.slice(0, 30).map((l) => (
+                    <li key={l.ligne} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                      <span style={{ flex: "1 1 220px", minWidth: 0, color: "#78350f" }}>
+                        <strong>{t("tba.ligneTitre", { n: l.ligne, titre: l.titre || "—" })}</strong> — {(l.manques || []).join(" · ")}
+                      </span>
+                      {l.brouillon && (
+                        <button type="button" className={styles.btnSecondary} style={{ minHeight: 44 }} onClick={() => publierActiviteImportee(l)}>{t("fi.r.publierLigne")}</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {actImportResult.aCompleter.length > 30 && <p style={{ margin: "6px 0 0" }}>{t("tb.etAutres", { n: actImportResult.aCompleter.length - 30 })}</p>}
+              </>)}
+              <button type="button" onClick={() => setActImportResult(null)} style={{ marginTop: 6, background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: ".8rem", minHeight: 44 }}>{t("tb.fermer")}</button>
+            </div>
+          )}
 
           {activityLoading ? <p className={styles.loadingMsg}>{t("tb.chargement")}</p> : myActivities.length === 0 ? (
             <div className={styles.emptyFull} style={{ padding: "28px 20px" }}>

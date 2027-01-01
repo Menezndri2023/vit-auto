@@ -50,7 +50,9 @@ export async function annoncesActives(ownerId, secteur) {
 
 export { fondateurActif };
 
-export async function refusDeQuota(user, secteur, now = new Date()) {
+// `ajout` (lot I2, 31/12/2026) : nombre d'annonces que la demande créerait
+// d'un coup (import par fichier) — le lot entier doit tenir dans le quota.
+export async function refusDeQuota(user, secteur, now = new Date(), ajout = 1) {
   if (!user || user.role === "admin") return null;
   if (now < FIN_IMMUNITE_QUOTAS) return null;
   // Un membre d'équipe publie pour le compte du titulaire : c'est le plan et
@@ -61,7 +63,7 @@ export async function refusDeQuota(user, secteur, now = new Date()) {
   const quota = quotaAnnoncesDuPlan(plan);
   if (quota === null) return null;
   const actives = await annoncesActives(proprietaire, secteur);
-  if (actives < quota) return null;
+  if (actives + Math.max(1, ajout) <= quota) return null;
   return {
     code:    "QUOTA_ANNONCES",
     secteur,
