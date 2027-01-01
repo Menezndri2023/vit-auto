@@ -16,6 +16,11 @@ import { join } from "path";
 import { homedir } from "os";
 import { FIN_IMMUNITE_OUTILS } from "../server/constants/planFeatures.js";
 
+// Véhicule de démonstration récent (2 ans), calculé à la date du jour : une
+// année fixe vieillissait avec le calendrier et finissait refusée par la
+// limite d'âge à l'importation du pays (Côte d'Ivoire : 5 ans, échec du 01/01/2027).
+const ANNEE_RECENTE = new Date().getFullYear() - 2;
+
 const racine = join(homedir(), "Library", "Caches", "ms-playwright");
 const dossier = readdirSync(racine).filter((x) => x.startsWith("chromium-")).sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))[0];
 const EXE = process.env.CHROMIUM_PATH || ["chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing", "chrome-mac/Chromium.app/Contents/MacOS/Chromium"].map((r) => join(racine, dossier, r)).find(existsSync);
@@ -356,7 +361,7 @@ async function importExport(browser) {
   }
   ok("partenaire : profil importateur soumis puis vérifié par l'admin");
   // 2. Annonce d'export, approuvée par l'admin, visible au public.
-  const creee = attendu(await partner("/api/import-export/listings", { method: "POST", body: { title: "Toyota Land Cruiser 2021", make: "Toyota", model: "Land Cruiser", year: 2021, sourceCountry: "Émirats Arabes Unis", price: 25000, currency: "USD", availableIn: ["Côte d'Ivoire", "Sénégal"], incoterm: "CIF", description: "Véhicule inspecté, export clé en main." } }), 201, "création annonce export");
+  const creee = attendu(await partner("/api/import-export/listings", { method: "POST", body: { title: `Toyota Land Cruiser ${ANNEE_RECENTE}`, make: "Toyota", model: "Land Cruiser", year: ANNEE_RECENTE, sourceCountry: "Émirats Arabes Unis", price: 25000, currency: "USD", availableIn: ["Côte d'Ivoire", "Sénégal"], incoterm: "CIF", description: "Véhicule inspecté, export clé en main." } }), 201, "création annonce export");
   const listing = creee.listing;
   attendu(await admin(`/api/import-export/listings/${listing._id}/status`, { method: "PATCH", body: { status: "approved" } }), 200, "approbation annonce");
   const publiques = attendu(await client("/api/import-export/listings"), 200, "annonces publiques");
@@ -446,7 +451,7 @@ async function importExport(browser) {
   await clicStable(page.getByRole("button", { name: "Envoyer la demande" }));
   await page.waitForURL(/\/logistique\/demandes\/[a-f0-9]{24}/, { timeout: 20000 }).catch(async () => { throw new Error("logistique : pas de page de suivi après envoi — " + (await texte(page)).slice(0, 300)); });
   ok("client : demande logistique en 3 étapes (contact repris du compte), récapitulatif puis suivi");
-  attendu(await client("/api/import-export/requests", { method: "POST", body: { firstName: "Client", lastName: "Démo", email: CLIENT, phone: "+2250700000000", serviceType: "import", sourceCountry: "AE", destCountry: "CI", vehicleType: "SUV", vehicleMake: "Toyota", vehicleModel: "Land Cruiser", vehicleYear: 2021, budget: 30000, currency: "USD", message: "Je souhaite importer ce véhicule à Abidjan." } }), 201, "demande import/export");
+  attendu(await client("/api/import-export/requests", { method: "POST", body: { firstName: "Client", lastName: "Démo", email: CLIENT, phone: "+2250700000000", serviceType: "import", sourceCountry: "AE", destCountry: "CI", vehicleType: "SUV", vehicleMake: "Toyota", vehicleModel: "Land Cruiser", vehicleYear: ANNEE_RECENTE, budget: 30000, currency: "USD", message: "Je souhaite importer ce véhicule à Abidjan." } }), 201, "demande import/export");
   ok("client : demande d'accompagnement import déposée");
   // Dossier d'import ouvert aussitôt, visible du client (2026-10-07).
   const mesDossiers = attendu(await client("/api/dossiers-import/mes"), 200, "mes dossiers d'import").dossiers || [];
@@ -550,7 +555,7 @@ async function remplirEtape(page, valeurs = {}) {
       if (["radio", "file", "hidden", "submit", "button"].includes(el.type)) continue;
       if (el.value) continue;
       if (cle) { set(el, String(valeurs[cle])); continue; }
-      if (el.type === "number") set(el, /ann[ée]e/.test(ph) ? "2021" : /km|kilom/.test(ph) ? "45000" : "100");
+      if (el.type === "number") set(el, /ann[ée]e/.test(ph) ? String(ANNEE_RECENTE) : /km|kilom/.test(ph) ? "45000" : "100");
       else if (el.type === "tel") set(el, "+212600000101");
       else if (el.type === "email") set(el, "partenaire1@vitauto-fixtures.fr");
       else if (el.type === "date") set(el, "2027-01-15");
