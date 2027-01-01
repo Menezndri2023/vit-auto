@@ -21,6 +21,7 @@ import styles from "./VendorSubmit.module.css";
 import { Banknote, Camera, ClipboardList, Wrench } from "lucide-react";
 import { FriseEtapes, NavEtapes } from "../components/EtapesPublication/EtapesPublication";
 import { premiereEtapeEnErreur } from "../utils/etapesPublication";
+import { lirePrefill } from "../utils/brouillonImport";
 
 const MAX_PHOTOS = 8;
 
@@ -144,6 +145,44 @@ const PartSubmit = () => {
   const [avance,     setAvance]     = useState(false);
   const [details,    setDetails]    = useState(false);
   const [etape,      setEtape]      = useState(1);
+
+  // Ligne d'un import de catalogue à compléter (lot I3, 31/12/2026) : le
+  // formulaire s'ouvre avec ce que le fichier contenait ; les photos restent à
+  // ajouter. Lue une seule fois, puis effacée (voir utils/brouillonImport.js).
+  const userIdPrefill = user?.id || user?._id;
+  useEffect(() => {
+    const d = lirePrefill("piece", userIdPrefill);
+    if (!d) return;
+    const txt = (v) => (v === undefined || v === null ? "" : String(v));
+    const nombre = (v) => (v !== undefined && v !== "" && !isNaN(Number(v)) ? Number(v) : null);
+    if (PART_CATEGORIES.includes(d.category)) setCategory(d.category);
+    if (d.title) setTitle(txt(d.title));
+    if (d.description) setDescription(txt(d.description));
+    if (d.brand) setBrand(txt(d.brand));
+    if (d.reference) setReference(txt(d.reference));
+    if (d.brand || d.reference) setDetails(true);
+    if (PART_CONDITIONS.includes(d.condition)) setCondition(d.condition);
+    if (Array.isArray(d.compatibility) && d.compatibility.length) {
+      setCompat(d.compatibility.slice(0, 30).map((c) => ({ marque: txt(c?.marque), modele: txt(c?.modele), anneeDebut: txt(c?.anneeDebut), anneeFin: txt(c?.anneeFin) })));
+    }
+    if (d.saleMode === "import" || d.saleMode === "direct") setSaleMode(d.saleMode);
+    if (d.originCountry) setOriginCountry(txt(d.originCountry).toUpperCase());
+    if (nombre(d.leadTimeDays) > 0) setLeadTimeDays(nombre(d.leadTimeDays));
+    if (nombre(d.importFees) !== null) setImportFeesEntry(txt(d.importFees));
+    if (nombre(d.depositPercent) !== null) setDepositPercent(nombre(d.depositPercent));
+    if (nombre(d.price) > 0) setPriceEntry(txt(d.price));
+    if (nombre(d.stock) !== null) setStock(txt(d.stock));
+    if (nombre(d.minOrderQty) > 0) setMinOrderQty(nombre(d.minOrderQty));
+    if (nombre(d.weightKg) > 0) setWeightKg(txt(d.weightKg));
+    if (PART_SHIPPING_MODES.includes(d.shippingMode)) setShippingMode(d.shippingMode);
+    if (nombre(d.forfait) !== null) setForfaitEntry(txt(d.forfait));
+    if (nombre(d.freeAbove) !== null) setFreeAboveEntry(txt(d.freeAbove));
+    if (nombre(d.deliveryDaysMin) > 0) setDeliveryDaysMin(nombre(d.deliveryDaysMin));
+    if (nombre(d.deliveryDaysMax) > 0) setDeliveryDaysMax(nombre(d.deliveryDaysMax));
+    if (d.ville) setVille(txt(d.ville));
+    success(t("ppa.importRepris"));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userIdPrefill]);
 
   // Montants envoyés tels que tapés, dans `priceCurrency` (lot 4a, « zéro
   // conversion ») : le serveur les enregistre dans la devise du pays de la

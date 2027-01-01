@@ -695,6 +695,32 @@ function parseCompatibilite(texte) {
   });
 }
 
+// Ligne refusée → ce que le fichier contenait (lot I3, 31/12/2026), sous les
+// noms de l'état du formulaire de pièce (PartSubmit.jsx), jamais de photo.
+// Un prix dans une autre devise que celle du pays n'est pas repris : le
+// formulaire saisit dans la devise du pays, sans conversion.
+const CHAMPS_BROUILLON_PIECE = ["title", "description", "brand", "reference", "originCountry", "leadTimeDays", "importFees",
+  "depositPercent", "price", "stock", "minOrderQty", "weightKg", "forfait", "freeAbove", "deliveryDaysMin", "deliveryDaysMax", "ville"];
+export function brouillonDeLignePiece(val, { category = null, deviseCible = null } = {}) {
+  const b = {};
+  for (const k of CHAMPS_BROUILLON_PIECE) {
+    const v = val(k);
+    if (v !== undefined) b[k] = String(v).slice(0, 2000);
+  }
+  const devise = val("currency") ? String(val("currency")).trim().toUpperCase() : null;
+  if (devise && deviseCible && devise !== deviseCible) { delete b.price; delete b.importFees; delete b.forfait; delete b.freeAbove; }
+  if (category) b.category = category;
+  const etat = val("condition");
+  if (etat) b.condition = /occas/i.test(etat) ? "occasion" : /recond/i.test(etat) ? "reconditionne" : "neuf";
+  const mode = val("saleMode");
+  if (mode) b.saleMode = /import/i.test(mode) ? "import" : "direct";
+  const livraison = val("shippingMode");
+  if (livraison) b.shippingMode = /gratuit|free/i.test(livraison) ? "gratuit" : /distance|km/i.test(livraison) ? "distance" : "forfait";
+  const compat = parseCompatibilite(val("compatibility"));
+  if (compat.length) b.compatibility = compat;
+  return Object.keys(b).length ? b : null;
+}
+
 export const importParts = async (req, res) => {
   try {
     if (!["partenaire", "admin"].includes(req.user.role)) return res.status(403).json({ message: "Réservé aux partenaires." });
@@ -739,9 +765,10 @@ export const importParts = async (req, res) => {
       const ligne = i + 2; // en-tête = ligne 1
       const val = lireLigne(row);
       const category = resoudreCategorie(val("category"));
-      if (!category) { erreurs.push({ ligne, message: `Catégorie inconnue « ${val("category")} »` }); continue; }
+      const refuser = (message) => erreurs.push({ ligne, message, titre: val("title") || null, brouillon: brouillonDeLignePiece(val, { category, deviseCible }) });
+      if (!category) { refuser(`Catégorie inconnue « ${val("category")} »`); continue; }
       const images = String(val("images") || "").split(/[|;\s]+/).map((u) => u.trim()).filter((u) => /^https?:\/\//i.test(u)).slice(0, 8);
-      if (!images.length) { erreurs.push({ ligne, message: "Au moins une URL de photo (http) est requise" }); continue; }
+      if (!images.length) { refuser("Au moins une URL de photo (http) est requise"); continue; }
       const mode = /import/i.test(val("saleMode") || "") ? "import" : "direct";
       const shippingMode = /gratuit|free/i.test(val("shippingMode") || "") ? "gratuit" : /distance|km/i.test(val("shippingMode") || "") ? "distance" : "forfait";
       const condition = /occas/i.test(val("condition") || "") ? "occasion" : /recond/i.test(val("condition") || "") ? "reconditionne" : "neuf";
@@ -757,7 +784,7 @@ export const importParts = async (req, res) => {
         ville: val("ville") || business?.ville || "",
       };
       const { error, data: champs } = await normaliserChamps(body);
-      if (error) { erreurs.push({ ligne, message: error }); continue; }
+      if (error) { refuser(error); continue; }
       // Montants du fichier dans la devise indiquée (sinon celle du pays),
       // enregistrés dans la devise du pays — converti seulement si elle diffère.
       const deviseLigne = val("currency") ? String(val("currency")).trim().toUpperCase() : deviseCible;
@@ -769,10 +796,10 @@ export const importParts = async (req, res) => {
         // Sans taux du jour : une ligne en USD garde l'ancien format, lu comme
         // tel (comme l'import de flotte) ; une autre devise ne peut pas être
         // enregistrée sans être étiquetée faussement — ligne refusée.
-        if (deviseLigne !== "USD") { erreurs.push({ ligne, message: `Devise inconnue ou sans taux « ${deviseLigne} »` }); continue; }
+        if (deviseLigne !== "USD") { refuser(`Devise inconnue ou sans taux « ${deviseLigne} »`); continue; }
         data = champs;
       }
-      if (data.saleMode === "import" && !data.importInfo?.originCountry) { erreurs.push({ ligne, message: "Pays d'origine requis pour une importation" }); continue; }
+      if (data.saleMode === "import" && !data.importInfo?.originCountry) { refuser("Pays d'origine requis pour une importation"); continue; }
       prets.push({ ...data, images, thumbnail: images[0], owner: req.user._id, business: business?._id || null, country: paysImport, status: "approved", publieAutoLe: new Date() });
     }
 

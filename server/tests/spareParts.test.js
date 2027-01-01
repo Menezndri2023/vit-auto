@@ -363,6 +363,35 @@ describe("Pièces détachées — import CSV en masse", () => {
     expect(plaq.shipping.forfait).toBe(40);
   });
 
+  // Lot I3 (31/12) : une ligne refusée revient avec ce que le fichier
+  // contenait, sous les noms du formulaire de pièce — jamais de photo, et pas
+  // de montant saisi dans une autre devise que celle du pays.
+  it("ligne refusée : brouillon pour « Publier cette ligne », sans photo ni montant d'une autre devise", async () => {
+    const ExchangeRate = (await import("../models/ExchangeRate.js")).default;
+    await ExchangeRate.create({ code: "MAD", symbol: "DH", name: "Dirham", rateFromUSD: 10 });
+    const owner = await partenaire();
+    const fichier = [
+      "titre;categorie;fabricant;reference;etat;prix;devise;stock;livraison;forfait_livraison;compatibilite;photos;ville",
+      "Disque de frein;Freinage;Brembo;09.A;occasion;300;MAD;4;forfait;30;Renault Clio 2012-2019;;Rabat",
+      "Filtre;Moteur;;;neuf;12;USD;2;gratuit;;;;Tanger",
+      "Licorne;Licorne;;;neuf;50;MAD;1;forfait;5;;https://ik.imagekit.io/vitauto/z.jpg;Fès",
+    ];
+    const b64f = "data:text/csv;base64," + Buffer.from(fichier.join("\n"), "utf8").toString("base64");
+    const { req, res } = mockReqRes({ user: owner, body: { fileBase64: b64f, fileName: "pieces.csv", dryRun: true } });
+    await importParts(req, res);
+    expect(res.statusCode).toBe(200);
+    const [disque, filtre, licorne] = res.body.erreurs;
+    expect(disque).toMatchObject({ ligne: 2, titre: "Disque de frein" });
+    expect(disque.brouillon).toMatchObject({ title: "Disque de frein", category: "FREINAGE", brand: "Brembo", condition: "occasion", price: "300", stock: "4", shippingMode: "forfait", forfait: "30", ville: "Rabat" });
+    expect(disque.brouillon.compatibility[0]).toMatchObject({ marque: "Renault", modele: "Clio", anneeDebut: 2012, anneeFin: 2019 });
+    // Montant en USD, pays au Maroc : non repris (le formulaire saisit en DH).
+    expect(filtre.brouillon).toMatchObject({ title: "Filtre", category: "MOTEUR", shippingMode: "gratuit", ville: "Tanger" });
+    expect(filtre.brouillon.price).toBeUndefined();
+    // Catégorie inconnue : brouillon quand même, catégorie à choisir, pas de photo.
+    expect(licorne.brouillon.category).toBeUndefined();
+    expect(JSON.stringify(res.body.erreurs)).not.toMatch(/imagekit/);
+  });
+
   it("un partenaire d'un autre secteur est refusé", async () => {
     const { importParts } = await import("../controllers/partController.js");
     const loueur = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" }, partnerActivity: "loueur" });

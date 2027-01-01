@@ -9,6 +9,7 @@ import { PAYMENTS_ENABLED_FALLBACK, PAYMENTS_DISABLED_NOTICE } from "../config/f
 import { achatsNumeriquesPermis } from "../utils/achatsNumeriques";
 import { Car, Globe, PackageOpen, CheckCircle2, Hourglass, XCircle, Wallet, Search, AlertTriangle, Lightbulb, Megaphone, Eye, Trash2, Zap, FilePen, Tag, Play, Archive, History, Award } from "lucide-react";
 import { ListingForm } from "./ImporterDashboard";
+import { lirePrefill } from "../utils/brouillonImport";
 import { useI18n } from "../context/I18nContext";
 import { localeDe } from "../utils/localeLangue";
 import styles from "./VendorPublish.module.css";
@@ -310,6 +311,21 @@ const VendorPublish = () => {
   const [ieLoading, setIeLoading]      = useState(false);
   const [showIeForm, setShowIeForm]    = useState(false);
   const [ieToast, setIeToast]          = useState(null);
+  const [iePrefill, setIePrefill]      = useState(null);
+
+  // Ligne d'un import d'annonces export à compléter (lot I3, 31/12/2026) :
+  // le formulaire d'annonce s'ouvre avec ce que le fichier contenait. Lue une
+  // seule fois, puis effacée (voir utils/brouillonImport.js).
+  const userIdPrefill = user?.id || user?._id;
+  useEffect(() => {
+    const d = lirePrefill("export", userIdPrefill);
+    if (!d) return;
+    setIePrefill(d);
+    setMainTab("import-export");
+    setShowIeForm(true);
+    toastOk(t("ppa.importRepris"));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userIdPrefill]);
 
   const showIeMsg = (msg, type = "success") => { setIeToast({ msg, type }); setTimeout(() => setIeToast(null), 3500); };
 
@@ -725,8 +741,9 @@ const VendorPublish = () => {
       {showIeForm && (
         <ListingForm
           token={token}
-          onClose={() => setShowIeForm(false)}
-          onSaved={() => { setShowIeForm(false); showIeMsg(t("pub.ie.publiee")); loadIeData(); }}
+          prefill={iePrefill}
+          onClose={() => { setShowIeForm(false); setIePrefill(null); }}
+          onSaved={() => { setShowIeForm(false); setIePrefill(null); showIeMsg(t("pub.ie.publiee")); loadIeData(); }}
         />
       )}
     </div>

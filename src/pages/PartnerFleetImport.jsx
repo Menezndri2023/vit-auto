@@ -10,7 +10,7 @@ import VerrouOutil from "../components/VerrouOutil/VerrouOutil.jsx";
 import { useOutils } from "../hooks/useOutils";
 import { useI18n } from "../context/I18nContext";
 import { libelleOu } from "../utils/localeLangue";
-import { brouillonEnCours, ecrireBrouillonPublication } from "../utils/brouillonImport";
+import { brouillonEnCours, ecrireBrouillonPublication, ecrirePrefill } from "../utils/brouillonImport";
 
 const METHODS = (isExport) => [
   {
@@ -67,11 +67,17 @@ const PartnerFleetImport = () => {
   const [searchParams] = useSearchParams();
   const isExport = searchParams.get("type") === "export";
   const { user } = useAuth();
-  // Ligne refusée → formulaire de publication pré-rempli (lot I1, 31/12).
+  // Ligne refusée → formulaire de publication pré-rempli (lots I1 et I3, 31/12) :
+  // formulaire véhicule (/vendor, brouillon automatique) ou formulaire
+  // d'annonce export (Publier › Import/Export, reprise lue une fois).
   const publierLigne = (r) => {
     const uid = user?.id || user?._id;
+    if (isExport) {
+      if (ecrirePrefill("export", uid, r.brouillon)) navigate("/vendor/publish?tab=import-export");
+      return;
+    }
     if (brouillonEnCours(uid) && !window.confirm(t("fi.r.remplacerBrouillon"))) return;
-    if (ecrireBrouillonPublication(uid, r.brouillon)) navigate("/vendor/publish");
+    if (ecrireBrouillonPublication(uid, r.brouillon)) navigate("/vendor");
   };
   const { success, error } = useToast();
   // Sans le palier, le partenaire préparait son fichier, l'envoyait, et
@@ -624,7 +630,7 @@ const PartnerFleetImport = () => {
                           {t("fi.r.completer")}
                         </Link>
                       )}
-                      {!isExport && r.status === "error" && r.brouillon && (
+                      {r.status === "error" && r.brouillon && (
                         <button type="button" className={styles.resultAction} onClick={() => publierLigne(r)}>
                           {t("fi.r.publierLigne")}
                         </button>

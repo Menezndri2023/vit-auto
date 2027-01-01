@@ -37,17 +37,20 @@ export function ecrireBrouillonPublication(userId, brouillon) {
 // Le formulaire d'activité n'a pas de brouillon automatique : la ligne à
 // compléter est déposée sous une clé à part, lue UNE fois à l'ouverture du
 // formulaire puis effacée.
-export const clePrefillActivite = (userId) => `vit_activity_prefill_v1_${userId || "anon"}`;
+// Même principe pour la pièce détachée (PartSubmit) et l'annonce export
+// (ListingForm, ouvert depuis Publier › Import/Export) — lot I3, 31/12/2026.
+const GENRES_PREFILL = { activite: "activity", piece: "piece", export: "ie" };
+export const clePrefill = (genre, userId) => `vit_${GENRES_PREFILL[genre] || genre}_prefill_v1_${userId || "anon"}`;
 
-export function ecrirePrefillActivite(userId, brouillon) {
+export function ecrirePrefill(genre, userId, brouillon) {
   if (!userId || !brouillon || typeof brouillon !== "object") return false;
-  try { localStorage.setItem(clePrefillActivite(userId), JSON.stringify(brouillon)); return true; } catch { return false; }
+  try { localStorage.setItem(clePrefill(genre, userId), JSON.stringify(brouillon)); return true; } catch { return false; }
 }
 
-export function lirePrefillActivite(userId) {
+export function lirePrefill(genre, userId) {
   if (!userId) return null;
   try {
-    const cle = clePrefillActivite(userId);
+    const cle = clePrefill(genre, userId);
     const brut = localStorage.getItem(cle);
     if (!brut) return null;
     localStorage.removeItem(cle);
@@ -55,3 +58,7 @@ export function lirePrefillActivite(userId) {
     return d && typeof d === "object" ? d : null;
   } catch { return null; }
 }
+
+export const clePrefillActivite = (userId) => clePrefill("activite", userId);
+export const ecrirePrefillActivite = (userId, brouillon) => ecrirePrefill("activite", userId, brouillon);
+export const lirePrefillActivite = (userId) => lirePrefill("activite", userId);

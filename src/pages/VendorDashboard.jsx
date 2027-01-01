@@ -48,7 +48,7 @@ const TOUS_ONGLETS_CONNUS = new Set(TOUS_LES_ONGLETS);
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
 import { useI18n } from "../context/I18nContext";
 import { localeDe, libelleOu, pluriel } from "../utils/localeLangue";
-import { ecrirePrefillActivite } from "../utils/brouillonImport";
+import { ecrirePrefillActivite, ecrirePrefill } from "../utils/brouillonImport";
 import { MODELE_IMPORT_ACTIVITES } from "../constants/importActivites";
 import { libelleVehicule, CLE_CARBURANT } from "../utils/libellesVehicule";
 import styles from "./VendorDashboard.module.css";
@@ -3536,6 +3536,9 @@ export default function VendorDashboard() {
   const publierActiviteImportee = (ligne) => {
     if (ecrirePrefillActivite(user?.id || user?._id, ligne.brouillon)) navigate("/vendor/submit-activity");
   };
+  const publierPieceImportee = (ligne) => {
+    if (ecrirePrefill("piece", user?.id || user?._id, ligne.brouillon)) navigate("/vendor/submit-part");
+  };
 
   const loadMyActivities = useCallback(async () => {
     if (!token) return;
@@ -4661,12 +4664,20 @@ export default function VendorDashboard() {
             <div style={{ background: partImportResult.erreurs?.length ? "#fffbeb" : "#f0fdf4", border: `1.5px solid ${partImportResult.erreurs?.length ? "#fde68a" : "#bbf7d0"}`, borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: ".85rem" }}>
               <strong>{t("tb.importRes", { c: partImportResult.crees, l: partImportResult.lignes })}</strong>
               {partImportResult.erreurs?.length > 0 && (
-                <ul style={{ margin: "6px 0 0", paddingLeft: 18, color: "#92400e" }}>
-                  {partImportResult.erreurs.slice(0, 20).map((e) => <li key={e.ligne}>{t("tb.ligne", { n: e.ligne, m: e.message })}</li>)}
-                  {partImportResult.erreurs.length > 20 && <li>{t("tb.etAutres", { n: partImportResult.erreurs.length - 20 })}</li>}
+                <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 8, color: "#92400e" }}>
+                  {partImportResult.erreurs.slice(0, 30).map((e) => (
+                    <li key={e.ligne} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                      <span style={{ flex: "1 1 220px", minWidth: 0 }}>{t("tb.ligne", { n: e.ligne, m: e.message })}</span>
+                      {/* Lot I3 (31/12) : la ligne refusée ouvre le formulaire de pièce pré-rempli. */}
+                      {e.brouillon && (
+                        <button type="button" className={styles.btnSecondary} style={{ minHeight: 44 }} onClick={() => publierPieceImportee(e)}>{t("fi.r.publierLigne")}</button>
+                      )}
+                    </li>
+                  ))}
+                  {partImportResult.erreurs.length > 30 && <li>{t("tb.etAutres", { n: partImportResult.erreurs.length - 30 })}</li>}
                 </ul>
               )}
-              <button type="button" onClick={() => setPartImportResult(null)} style={{ marginTop: 6, background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: ".8rem" }}>{t("tb.fermer")}</button>
+              <button type="button" onClick={() => setPartImportResult(null)} style={{ marginTop: 6, background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: ".8rem", minHeight: 44 }}>{t("tb.fermer")}</button>
             </div>
           )}
           {partLoading ? <p className={styles.loadingMsg}>{t("tb.chargement")}</p> : myParts.length === 0 ? (

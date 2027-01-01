@@ -87,7 +87,16 @@ function ApercuAnnonceIE({ f, photos }) {
 // Exporté pour réutilisation côté admin (AdminPanel.jsx) — même formulaire
 // complet, l'édition admin passe aussi par PUT /listings/:id (voir
 // importExportController.updateListing, désormais compatible admin).
-export function ListingForm({ onClose, onSaved, token, listing }) {
+// Champs qu'une ligne d'import export refusée peut reprendre (lot I3,
+// 31/12/2026) — voir server/services/vehicleImportService.brouillonDeLigneIE.
+const CHAMPS_PREFILL_IE = ["title", "make", "model", "year", "mileage", "fuelType", "transmission", "bodyType", "color",
+  "condition", "description", "sourceCountry", "sourceCity", "price", "currency", "negotiable", "stockQty", "availableIn"];
+const filtrerPrefillIE = (p) => (p && typeof p === "object"
+  ? Object.fromEntries(Object.entries(p).filter(([k, v]) => CHAMPS_PREFILL_IE.includes(k) && v !== null && v !== undefined
+    && (k === "availableIn" ? Array.isArray(v) : ["string", "number", "boolean"].includes(typeof v))))
+  : {});
+
+export function ListingForm({ onClose, onSaved, token, listing, prefill = null }) {
   const isEdit = !!listing;
   const [f, setF] = useState(() => listing ? {
     title: listing.title || "", make: listing.make || "", model: listing.model || "",
@@ -121,6 +130,7 @@ export function ListingForm({ onClose, onSaved, token, listing }) {
     estimatedDelay: "", shippingType: "", exportDocumentsAvailable: [], videoUrl: "",
     acceptedPaymentMethods: [], incoterm: "", incotermPricing: [], businessId: "",
     portDepart: "", portsArrivee: "",
+    ...filtrerPrefillIE(prefill),
   });
   const [photos, setPhotos]         = useState(() => listing?.photos || []);
   const [availText, setAvailText]   = useState("");

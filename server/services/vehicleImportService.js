@@ -715,6 +715,23 @@ export function brouillonDeLigne(data = {}) {
   return Object.keys(b).length ? b : null;
 }
 
+// Annonce export (lot I3, 31/12/2026) : mêmes noms que l'état `f` du
+// formulaire d'annonce export (ImporterDashboard.ListingForm).
+const CHAMPS_BROUILLON_IE = ["title", "make", "model", "year", "mileage", "fuelType", "transmission", "bodyType", "color",
+  "condition", "description", "sourceCountry", "sourceCity", "price", "currency", "negotiable", "stockQty"];
+
+export function brouillonDeLigneIE(data = {}) {
+  const b = {};
+  for (const k of CHAMPS_BROUILLON_IE) {
+    const v = data[k];
+    if (v === undefined || v === null || v === "") continue;
+    if (typeof v === "string") b[k] = v.slice(0, 2000);
+    else if (typeof v === "number" || typeof v === "boolean") b[k] = v;
+  }
+  if (Array.isArray(data.availableIn) && data.availableIn.length) b.availableIn = data.availableIn.filter((x) => typeof x === "string").slice(0, 30);
+  return Object.keys(b).length ? b : null;
+}
+
 function findMissingKeyFields(data) {
   const missing = [];
   if (!(Number(data.pricePerDay) > 0) && !(Number(data.priceForSale) > 0)) missing.push("price");
@@ -847,6 +864,7 @@ async function processIEImportRow(batch, rawRow, rowIndex, budgetDeadline, owner
         rowIndex, status: "error", vehicleLabel,
         errors: ["Champs obligatoires manquants (titre, marque, modèle, année, pays d'origine, prix)"],
         warnings: rowWarnings,
+        brouillon: brouillonDeLigneIE(data),
       };
     }
 

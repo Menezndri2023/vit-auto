@@ -286,6 +286,25 @@ describe("createImportBatch — résumé des champs essentiels manquants", () =>
     // Une ligne créée n'a pas de brouillon.
     expect(batch.results.find((r) => r.status === "created").brouillon ?? null).toBeNull();
   }, 20000);
+
+  // Lot I3 (31/12) : même reprise pour une annonce export refusée (champ
+  // obligatoire absent) — noms du formulaire d'annonce export, jamais d'image.
+  it("export : ligne refusée (prix absent) → brouillon des champs lus, sans image", async () => {
+    const partner = await createUser({ role: "partenaire", isFounder: true, validationPartenaire: { statut: "valide" } });
+    const rows = [
+      "Titre,Marque,Modele,Annee,Kilometrage,Carburant,PaysOrigine,VilleOrigine,DisponiblePourLivraison,Prix,Devise,PrixNegociable,PhotosURLs",
+      "Peugeot 3008 GT,Peugeot,3008,2021,42000,diesel,FR,Lyon,MA|SN,,EUR,oui,https://exemple.test/a.jpg",
+    ];
+    const { req, res } = mockReqRes({ user: partner, body: { source: "csv", targetType: "export", fileBase64: csvBase64(rows), fileName: "f.csv" } });
+    await createImportBatch(req, res);
+    expect(res.statusCode, JSON.stringify(res.body)).toBe(202);
+    const batch = await waitForBatchCompletion(res.body.batchId);
+    const refusee = batch.results.find((r) => r.status === "error");
+    expect(refusee, JSON.stringify(batch.results)).toBeTruthy();
+    expect(refusee.brouillon).toMatchObject({ title: "Peugeot 3008 GT", make: "Peugeot", model: "3008", year: 2021, mileage: 42000, sourceCountry: "FR", sourceCity: "Lyon", currency: "EUR", negotiable: true });
+    expect(refusee.brouillon.price).toBeUndefined();
+    expect(JSON.stringify(refusee.brouillon)).not.toMatch(/exemple\.test/);
+  }, 20000);
 });
 
 describe("listImportBatches", () => {
