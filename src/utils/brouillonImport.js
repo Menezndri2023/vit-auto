@@ -33,6 +33,28 @@ export function ecrireBrouillonPublication(userId, brouillon) {
   } catch { return false; }
 }
 
+// ── Profils chauffeurs (lot I4, 01/01/2027) ─────────────────────────────────
+// Même brouillon automatique que le véhicule (formulaire /vendor) : type
+// « chauffeur », état `driver` et montants tapés, renvoyés par l'API.
+export function ecrireBrouillonChauffeur(userId, brouillon) {
+  if (!userId || !brouillon || typeof brouillon !== "object" || !brouillon.driver || typeof brouillon.driver !== "object") return false;
+  const d = {
+    formatSaisie: 2,
+    formatEtapes: 3,
+    step: 1,
+    adType: "chauffeur",
+    driver: { ...brouillon.driver },
+    tarifEntry: texte(brouillon.tarifEntry) ?? "",
+    tarifDemiJourneeEntry: texte(brouillon.tarifDemiJourneeEntry) ?? "",
+    tarifHeureEntry: texte(brouillon.tarifHeureEntry) ?? "",
+    tarifMoisEntry: texte(brouillon.tarifMoisEntry) ?? "",
+  };
+  try {
+    localStorage.setItem(cleBrouillonPublication(userId), JSON.stringify(d));
+    return true;
+  } catch { return false; }
+}
+
 // ── Activités de loisirs (lot I2, 31/12/2026) ───────────────────────────────
 // Le formulaire d'activité n'a pas de brouillon automatique : la ligne à
 // compléter est déposée sous une clé à part, lue UNE fois à l'ouverture du

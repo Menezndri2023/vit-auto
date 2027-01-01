@@ -48,7 +48,8 @@ const TOUS_ONGLETS_CONNUS = new Set(TOUS_LES_ONGLETS);
 import PartnerSectors from "../components/PartnerSectors/PartnerSectors";
 import { useI18n } from "../context/I18nContext";
 import { localeDe, libelleOu, pluriel } from "../utils/localeLangue";
-import { ecrirePrefillActivite, ecrirePrefill } from "../utils/brouillonImport";
+import { ecrirePrefillActivite, ecrirePrefill, ecrireBrouillonChauffeur, brouillonEnCours } from "../utils/brouillonImport";
+import { MODELE_IMPORT_CHAUFFEURS } from "../constants/importChauffeurs";
 import { MODELE_IMPORT_ACTIVITES } from "../constants/importActivites";
 import { libelleVehicule, CLE_CARBURANT } from "../utils/libellesVehicule";
 import styles from "./VendorDashboard.module.css";
@@ -2256,6 +2257,8 @@ export default function VendorDashboard() {
   const [partImportResult,  setPartImportResult]  = useState(null); // { crees, erreurs[], lignes }
   // Import d'activités par fichier (lot I2, 31/12/2026) : { creees, lignes, aCompleter[] }
   const [actImportBusy,     setActImportBusy]     = useState(false);
+  const [drvImportBusy,     setDrvImportBusy]     = useState(false);
+  const [drvImportResult,   setDrvImportResult]   = useState(null); // { lignes, creees, publiees, aCompleter[] }
   const [actImportResult,   setActImportResult]   = useState(null);
   const [employmentRequests, setEmploymentRequests] = useState([]);
   const [employmentLoading,  setEmploymentLoading]  = useState(false);
@@ -3536,6 +3539,37 @@ export default function VendorDashboard() {
   const publierActiviteImportee = (ligne) => {
     if (ecrirePrefillActivite(user?.id || user?._id, ligne.brouillon)) navigate("/vendor/submit-activity");
   };
+  // Import de profils chauffeurs (lot I4, 01/01/2027) — POST /api/drivers/import.
+  // Une ligne complète est enregistrée (publiée si le dossier est complet) ;
+  // une ligne incomplète ouvre le formulaire chauffeur pré-rempli.
+  const telechargerModeleChauffeurs = () => {
+    const blob = new Blob(["\ufeff" + MODELE_IMPORT_CHAUFFEURS], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = "modele-import-chauffeurs.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const importerChauffeurs = async (file) => {
+    if (!file || !token) return;
+    setDrvImportBusy(true); setDrvImportResult(null);
+    try {
+      const fileBase64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      const r = await fetch("/api/drivers/import", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ fileBase64, fileName: file.name }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || t("tba.importKo"));
+      setDrvImportResult(d);
+      if (d.creees > 0) { toastSuccess(pluriel(t, "tbc.enregistres", d.creees)); loadMyDrivers(); }
+    } catch (e) {
+      toastError(e.message || t("tba.importKo"));
+    } finally { setDrvImportBusy(false); }
+  };
+  const publierChauffeurImporte = (ligne) => {
+    const uid = user?.id || user?._id;
+    if (brouillonEnCours(uid) && !window.confirm(t("fi.r.remplacerBrouillon"))) return;
+    if (ecrireBrouillonChauffeur(uid, ligne.brouillon)) navigate("/vendor");
+  };
   const publierPieceImportee = (ligne) => {
     if (ecrirePrefill("piece", user?.id || user?._id, ligne.brouillon)) navigate("/vendor/submit-part");
   };
@@ -4457,9 +4491,37 @@ export default function VendorDashboard() {
                   <Trash2 size={16} aria-hidden="true" /> {t("tb.supprSel", { n: selectedDriverIds.size })}
                 </button>
               )}
+              <button type="button" className={styles.btnSecondary} onClick={telechargerModeleChauffeurs}><FileText size={16} aria-hidden="true" /> {t("tb.modeleCsv")}</button>
+              <label className={styles.btnSecondary} style={{ cursor: drvImportBusy ? "wait" : "pointer", margin: 0 }}>
+                {drvImportBusy ? t("tb.importEnCours") : t("tb.importerFichier")}
+                <input type="file" accept=".csv,.xlsx" hidden disabled={drvImportBusy} aria-label={t("tbc.importer")} onChange={(e) => { importerChauffeurs(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
               <Link to="/vendor" className={styles.btnPrimary}>{t("tb.ajouter")}</Link>
             </div>
           </div>
+          {drvImportResult && (
+            <div role="status" style={{ background: drvImportResult.aCompleter?.length ? "#fffbeb" : "#f0fdf4", border: `1.5px solid ${drvImportResult.aCompleter?.length ? "#fde68a" : "#bbf7d0"}`, borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: ".85rem" }}>
+              <strong>{t("tbc.resultat", { l: drvImportResult.lignes, c: drvImportResult.creees, p: drvImportResult.publiees ?? 0 })}</strong>
+              {drvImportResult.creees > (drvImportResult.publiees ?? 0) && <p style={{ margin: "6px 0 0", color: "#475569" }}>{t("tbc.enAttente")}</p>}
+              {drvImportResult.aCompleter?.length > 0 && (<>
+                <p style={{ margin: "6px 0 4px", color: "#92400e" }}>{pluriel(t, "tba.aCompleter", drvImportResult.aCompleter.length)}</p>
+                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
+                  {drvImportResult.aCompleter.slice(0, 30).map((l) => (
+                    <li key={l.ligne} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                      <span style={{ flex: "1 1 220px", minWidth: 0, color: "#78350f" }}>
+                        <strong>{t("tba.ligneTitre", { n: l.ligne, titre: l.titre || "—" })}</strong> — {(l.manques || []).join(" · ")}
+                      </span>
+                      {l.brouillon && (
+                        <button type="button" className={styles.btnSecondary} style={{ minHeight: 44 }} onClick={() => publierChauffeurImporte(l)}>{t("fi.r.publierLigne")}</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {drvImportResult.aCompleter.length > 30 && <p style={{ margin: "6px 0 0" }}>{t("tb.etAutres", { n: drvImportResult.aCompleter.length - 30 })}</p>}
+              </>)}
+              <button type="button" onClick={() => setDrvImportResult(null)} style={{ marginTop: 6, background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: ".8rem", minHeight: 44 }}>{t("tb.fermer")}</button>
+            </div>
+          )}
 
           {/* Alerte expiration permis — vérifiée aux points de blocage (KYC,
               réservation, publication) mais jamais signalée proactivement dans

@@ -62,3 +62,27 @@ describe("Publication pré-remplie depuis une ligne d'import", () => {
     }
   });
 });
+
+// Lot I4 (01/01/2027) : une ligne d'import de chauffeurs à compléter écrit le
+// brouillon du formulaire chauffeur ; il s'ouvre avec les valeurs du fichier.
+describe("Profil chauffeur pré-rempli depuis une ligne d'import", () => {
+  it("le brouillon écrit par l'import remplit le formulaire chauffeur", async () => {
+    const { ecrireBrouillonChauffeur } = await import("../utils/brouillonImport");
+    const p = utilisateurTest("partenaire", { id: "u-import-drv", kycStatus: "VERIFIE", partnerActivity: "chauffeur", entityType: "entreprise", sellerType: "entreprise" });
+    expect(ecrireBrouillonChauffeur("u-import-drv", {
+      driver: { firstName: "Karim", lastName: "Idrissi", title: "Chauffeur week-end", ville: "Rabat", experience: "3 ans", experienceAnnees: 3,
+        horaires: { jours: ["sam", "dim"], debut: "09:00", fin: "18:00", nuit: false }, tarif: "" },
+      tarifEntry: "",
+    })).toBe(true);
+    connecter(p);
+    simulerApi({ user: p });
+    try {
+      renderPage(<VendorSubmit />, { route: "/vendor/submit", path: "/vendor/submit" });
+      expect(await screen.findByDisplayValue("Karim", undefined, { timeout: 5000 })).toBeTruthy();
+      expect(screen.getByDisplayValue("Idrissi")).toBeTruthy();
+      expect(screen.getByDisplayValue("Chauffeur week-end")).toBeTruthy();
+    } finally {
+      localStorage.clear();
+    }
+  });
+});

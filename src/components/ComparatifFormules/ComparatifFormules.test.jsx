@@ -25,7 +25,7 @@ describe("Comparatif des formules", () => {
     expect(screen.queryByText("Offre Fondateur")).toBeNull();
   });
 
-  it("l'import par fichier suit le métier : présent pour la location, l'export et les loisirs, absent pour le chauffeur", () => {
+  it("l'import par fichier est présent pour chaque métier qui publie des annonces, chauffeur compris", () => {
     const { unmount } = renderPage(<ComparatifFormules secteur="loueur" />);
     expect(screen.getByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeInTheDocument();
     unmount();
@@ -33,12 +33,12 @@ describe("Comparatif des formules", () => {
     const exp = renderPage(<ComparatifFormules secteur="exportateur" />);
     expect(screen.getByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeInTheDocument();
     exp.unmount();
-    // Loisirs : import des activités par fichier (lot I2, 31/12) ; le chauffeur n'a pas d'import.
+    // Loisirs : import des activités par fichier (lot I2, 31/12) ; chauffeur : profils par fichier (lot I4, 01/01/2027).
     const loisirs = renderPage(<ComparatifFormules secteur="loisirs" />);
     expect(screen.getByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeInTheDocument();
     loisirs.unmount();
     renderPage(<ComparatifFormules secteur="chauffeur" />);
-    expect(screen.queryByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeNull();
+    expect(screen.getByRole("rowheader", { name: "Import de vos annonces par fichier" })).toBeInTheDocument();
   });
 
   it("offre ouverte : 4ᵉ colonne Fondateur, identique au Pro", () => {

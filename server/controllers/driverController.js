@@ -385,6 +385,111 @@ export const createDriver = async (req, res) => {
   }
 };
 
+// ── Import de profils chauffeurs par fichier (lot I4, 01/01/2027) ─────────
+// Mêmes portes que createDriver (métier chauffeur, dossier suspendu, quota de
+// la formule pour le lot entier). Une ligne complète est enregistrée comme une
+// publication à la main (status "pending"), puis le contrôle du dossier
+// (evaluerPartenaire, UNE fois pour tout le lot) la publie. Une ligne
+// incomplète revient avec ce qui manque et son brouillon (voir
+// services/importChauffeurs.js) — jamais de photo ni de document.
+const MAX_IMPORT_CHAUFFEURS = 200;
+export const importDrivers = async (req, res) => {
+  try {
+    if (!["partenaire", "admin"].includes(req.user.role)) return res.status(403).json({ message: "Réservé aux partenaires." });
+    const refusSecteur = refusDePerimetre(req.user, "chauffeur", "importer des profils chauffeurs");
+    if (refusSecteur) return refuserPublication(req, res, "Driver (import)", refusSecteur);
+    const suspendu = await PartnerVerification.findOne({ userId: req.user._id, status: { $in: ["suspendu", "rejete"] } }).select("status").lean();
+    if (suspendu) {
+      return res.status(403).json({ code: "PARTNER_SUSPENDED", message: "Votre dossier partenaire est suspendu ou rejeté. Contactez le support VIT AUTO." });
+    }
+
+    const { fileBase64, fileName = "chauffeurs.csv", dryRun = false } = req.body || {};
+    if (!fileBase64 || typeof fileBase64 !== "string") return res.status(400).json({ message: "Fichier requis (CSV ou XLSX)." });
+    const buffer = Buffer.from(fileBase64.includes(",") ? fileBase64.split(",").pop() : fileBase64, "base64");
+    if (buffer.length > 5 * 1024 * 1024) return res.status(400).json({ message: "Fichier trop volumineux (5 Mo maximum)." });
+    const { parseUploadedFile } = await import("../services/vehicleImportService.js");
+    const { lireLigneChauffeur, manquesChauffeur, brouillonSansMontants } = await import("../services/importChauffeurs.js");
+    let rows;
+    try { rows = await parseUploadedFile(buffer, fileName); } catch (e) { return res.status(400).json({ message: e.message }); }
+    if (!rows.length) return res.status(400).json({ message: "Aucune ligne trouvée dans le fichier." });
+    if (rows.length > MAX_IMPORT_CHAUFFEURS) return res.status(400).json({ message: `Maximum ${MAX_IMPORT_CHAUFFEURS} lignes par import (${rows.length} trouvées).` });
+
+    let business = null;
+    if (req.body.businessId && mongoose.Types.ObjectId.isValid(req.body.businessId)) {
+      business = await PartnerBusiness.findOne({ _id: req.body.businessId, owner: req.user._id }).lean();
+    }
+    const pays = business?.country || req.user.country || null;
+    const deviseCible = await deviseDuPays(pays);
+    const permisFacultatif = estSociete(req.user);
+
+    const aCompleter = [];
+    const prets = [];
+    for (const [i, row] of rows.entries()) {
+      const ligne = i + 2; // en-tête = ligne 1
+      const lue = lireLigneChauffeur(row);
+      const c = lue.corps;
+      const autreDevise = c.devise && c.devise !== deviseCible;
+      const brouillon = autreDevise ? brouillonSansMontants(lue.brouillon) : lue.brouillon;
+      const nomLigne = [c.firstName, c.lastName].filter(Boolean).join(" ") || null;
+      const { manques, fiche } = manquesChauffeur(lue, { permisFacultatif });
+      if (manques.length) { aCompleter.push({ ligne, titre: nomLigne, manques, brouillon }); continue; }
+      // Tarifs dans la devise indiquée (sinon celle du pays), enregistrés dans la devise du pays.
+      let tarifs;
+      try {
+        const saisis = Object.fromEntries(["tarif", "tarifDemiJournee", "tarifHeure", "tarifMois", "tarifHeureSup"].filter((k) => c[k] > 0).map((k) => [k, c[k]]));
+        tarifs = await normaliserSaisieTarifs({ ...saisis, prixDevise: c.devise || deviseCible }, "chauffeur", deviseCible);
+      } catch (e) {
+        if (e.code !== "TAUX_INDISPONIBLE") throw e;
+        aCompleter.push({ ligne, titre: nomLigne, manques: [`Devise inconnue ou sans taux « ${c.devise} »`], brouillon });
+        continue;
+      }
+      prets.push({
+        firstName: c.firstName, lastName: c.lastName, title: c.title, description: c.description,
+        tarif: tarifs.tarif || undefined, tarifDemiJournee: tarifs.tarifDemiJournee || undefined,
+        tarifHeure: tarifs.tarifHeure || undefined, tarifMois: tarifs.tarifMois || undefined,
+        tarifEntered: tarifs.tarifEntered ?? null, tarifDemiJourneeEntered: tarifs.tarifDemiJourneeEntered ?? null,
+        tarifHeureEntered: tarifs.tarifHeureEntered ?? null, tarifMoisEntered: tarifs.tarifMoisEntered ?? null,
+        priceEntryCurrency: deviseCible, currency: null, prixDevise: tarifs.prixDevise || deviseCible,
+        ...fiche.champs,
+        ...(tarifs.tarifHeureSup ? { tarifHeureSup: tarifs.tarifHeureSup, tarifHeureSupEntered: tarifs.tarifHeureSup } : {}),
+        disponibilite: c.disponibilite,
+        zone: [c.ville, ...c.villesCouvertes].filter(Boolean).join(", ") + (c.longueDistance ? " · longues distances" : ""),
+        ville: c.ville || c.villesCouvertes[0],
+        experience: c.experience, langues: c.langues, permisCategorie: c.permisCategorie,
+        vehiculePersonnel: c.vehiculePersonnel,
+        typeVehicule: c.vehiculePersonnel ? [c.vehicule.marque, c.vehicule.modele].filter(Boolean).join(" ") : "",
+        images: lue.photos,
+        owner: req.user._id, business: business?._id || null, country: pays,
+        status: "pending", noteMoyenne: 0, nombreAvis: 0, missionsTotal: 0,
+      });
+    }
+
+    // Quota du plan : le lot entier doit tenir (voir services/quotaAnnonces.js).
+    if (prets.length && !agitEnAdmin(req, "catalogue")) {
+      const refusQuota = await refusDeQuota(req.user, "chauffeur", new Date(), prets.length);
+      if (refusQuota) return res.status(403).json({ ...refusQuota, aCompleter });
+    }
+    if (dryRun) return res.json({ dryRun: true, lignes: rows.length, valides: prets.length, aCompleter });
+
+    const creees = prets.length ? await Driver.create(prets) : [];
+    let publiees = 0;
+    if (creees.length) {
+      // Publication directe si le dossier du partenaire est complet (même
+      // contrôle qu'une publication à la main) — une fois pour tout le lot.
+      await evaluerPartenaire(req.user._id);
+      cacheClear();
+      publiees = await Driver.countDocuments({ _id: { $in: creees.map((d) => d._id) }, status: "approved" });
+      notifyAdmins("new_driver", "🧑‍✈️ Import de profils chauffeurs",
+        `${req.user.firstName || ""} ${req.user.lastName || ""} a importé ${creees.length} profil(s) chauffeur, dont ${publiees} publié(s) directement. Vous pouvez retirer ceux qui ne respectent pas les règles.`,
+        "/admin?tab=chauffeurs").catch((e) => logger.error("notifyAdmins importDrivers (non bloquant) :", e.message));
+    }
+    res.status(201).json({ lignes: rows.length, creees: creees.length, publiees, aCompleter });
+  } catch (err) {
+    logger.error("importDrivers:", err);
+    res.status(500).json({ message: "Erreur lors de l'import." });
+  }
+};
+
 // ── Tous les chauffeurs approuvés (public) ────────────────────────────────
 export const getDrivers = async (req, res) => {
   try {

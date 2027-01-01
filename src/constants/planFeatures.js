@@ -235,7 +235,7 @@ export const GRATUIT_PAR_SECTEUR = {
   loueur:      [{ key: "socle.planning" }, { key: "outil.fleetImport" }],
   vendeur:     [{ key: "outil.fleetImport" }],
   exportateur: [{ key: "socle.unIncoterm" }, { key: "outil.exportImport" }],
-  chauffeur:   [{ key: "socle.planning" }, { key: "socle.zonesDesservies" }],
+  chauffeur:   [{ key: "socle.planning" }, { key: "socle.zonesDesservies" }, { key: "outil.driversImport" }],
   loisirs:     [{ key: "socle.creneaux" }, { key: "socle.meteo" }, { key: "outil.activitiesImport" }],
   pieces:      [{ key: "socle.stock" }, { key: "outil.partsImport" }],
 };
