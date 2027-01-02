@@ -12,6 +12,7 @@ import {
   exportPartnerInsights,
   adminGrantTrial,
   getCommandesFacturees, adminAnnulerCommande, changerRenouvellement,
+  getDisponibiliteBoost, getBilansBoosts,
 } from "../controllers/subscriptionController.js";
 import { authenticate as protect, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
@@ -34,6 +35,10 @@ router.get("/insights",      protect, getPartnerInsights);
 router.get("/insights/export", protect, exportPartnerInsights);
 router.post("/activate-plan", protect, activatePlan);
 router.post("/boost",         protect, purchaseBoost);
+// Places restantes de l'emplacement d'une annonce, lues AVANT la commande (lot F3b).
+router.get("/boost/disponibilite", protect, getDisponibiliteBoost);
+// Bilans chiffrés des mises en avant du partenaire (Statistiques, lot F3b).
+router.get("/boosts/bilans", protect, getBilansBoosts);
 
 // Admin — confirmation manuelle des paiements (pas de prestataire réel branché)
 // Bug réel corrigé (audit exhaustif routes) : seul routeur admin du dépôt sans

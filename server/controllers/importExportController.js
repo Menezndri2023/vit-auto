@@ -1,7 +1,7 @@
 import logger from "../utils/logger.js";
 import mongoose from "mongoose";
 import { rangsParProprietaire } from "../services/spotlightEngine.js";
-import { etapesClassement } from "../services/miseEnAvant.js";
+import { etapesClassement, tournerSponsorises, compterAffichages } from "../services/miseEnAvant.js";
 import { imageLegereOuRien } from "../utils/imagePayload.js";
 import { uploadBase64Images, FOLDERS } from "../config/imagekit.js";
 import { creerDossierDepuisDemande } from "../services/dossierImportService.js";
@@ -492,7 +492,7 @@ export const getListings = async (req, res) => {
       : null;
     if (cacheKey) {
       const cached = cacheGet(cacheKey);
-      if (cached) return res.json(cached);
+      if (cached) { compterAffichages("annonce_ie", cached.listings); return res.json(cached); }
     }
 
     const filter = isAdmin && status ? { status } : { status: "approved" };
@@ -559,6 +559,8 @@ export const getListings = async (req, res) => {
       { path: "partner", select: "firstName lastName profilePhoto business" },
       { path: "importerProfile", select: "companyName badgeLevel" },
     ])).map(({ _sponsorise, ...l }) => ({ ...l, sponsorise: _sponsorise > 0 }));
+    // Rotation horaire entre annonces mises en avant de même niveau (lot F3b).
+    const listingsTournes = tournerSponsorises(listingsRaw);
 
     // Le badge « 📷 N » a toujours besoin du NOMBRE de photos. `$size` le
     // calcule dans MongoDB et ne renvoie qu'un entier par annonce : le tableau
@@ -566,7 +568,7 @@ export const getListings = async (req, res) => {
     // qu'une liste en erreur.
     let comptes = new Map();
     try {
-      const ids = listingsRaw.map((l) => l._id);
+      const ids = listingsTournes.map((l) => l._id);
       const res2 = ids.length
         ? await ImportExportListing.aggregate([
             { $match: { _id: { $in: ids } } },
@@ -582,7 +584,7 @@ export const getListings = async (req, res) => {
     // ImageKit, mais cette conversion reste non bloquante — une annonce publiée
     // pendant une indisponibilité du service garderait son base64, et vingt
     // d'entre elles feraient de nouveau tomber la page.
-    const listings = listingsRaw.map((l) => ({
+    const listings = listingsTournes.map((l) => ({
       ...l,
       mainPhoto: imageLegereOuRien(l.mainPhoto),
       photosCount: comptes.get(String(l._id)) ?? 0,
@@ -590,6 +592,7 @@ export const getListings = async (req, res) => {
 
     const payload = { listings, total, pages: Math.ceil(total / safeLimit) };
     if (cacheKey) cacheSet(cacheKey, payload);
+    compterAffichages("annonce_ie", listings);
     res.json(payload);
   } catch (err) {
     logger.error("getListings:", err);

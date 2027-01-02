@@ -6,6 +6,7 @@ import { useI18n } from "../../context/I18nContext";
 import { useOutils } from "../../hooks/useOutils";
 import { useAppelPro } from "../../hooks/useAppelPro";
 import VerrouPanneau from "../VerrouOutil/VerrouPanneau.jsx";
+import BilansMisesEnAvant from "../MiseEnAvant/BilansMisesEnAvant.jsx";
 import { LeadsSection, QuotesSection, ShowroomSection, PerformanceSection, TendancesProspects } from "../../pages/PartnerPMSDashboard.jsx";
 import { Statistiques, Equipe, ClesApi, Assistance } from "../../pages/VendorPro.jsx";
 import { outilsProDuPartenaire } from "../../constants/espacePartenaire";
@@ -102,6 +103,9 @@ export default function OutilsProEspace({ onglet }) {
       {onglet === "statistiques" && (
         <>
           <Statistiques appel={appel} token={token} />
+          {/* Bilan des mises en avant (lot F3b) : hors verrou — une mise en
+              avant se commande aussi en Gratuit. Rien si aucune n'a été faite. */}
+          <BilansMisesEnAvant />
           {/* Une seule vue des statistiques (01/01/2027) : annonces, puis
               prospects (métiers qui en ont), puis score de confiance. */}
           {outilsProDuPartenaire(user).includes("prospects") && <SousVerrouFlotte discret><TendancesProspects token={token} /></SousVerrouFlotte>}

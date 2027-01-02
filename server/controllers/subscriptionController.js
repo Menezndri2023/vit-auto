@@ -36,7 +36,7 @@ import {
   PALIERS_COMMANDABLES, DUREE_BOOST_MS, PACK_UNE, CREDITS_PACK_UNE,
   CIBLES_BOOST, CIBLES_ACCUEIL, PALIER_INCLUS, LIBELLES_PALIER, niveauDuPalier, includedAccueil,
 } from "../constants/miseEnAvant.js";
-import { annonceDuPartenaire, appliquerSurAnnonce, retirerDeAnnonce, estSponsorise } from "../services/miseEnAvant.js";
+import { annonceDuPartenaire, appliquerSurAnnonce, retirerDeAnnonce, estSponsorise, disponibilite, paysDeAnnonce, bilansDuPartenaire } from "../services/miseEnAvant.js";
 import { getSubscriptionOffer, getBoostOffer, applyDiscountCode, redeemDiscountCodeByCode, commissionsDuPartenaire } from "../services/pricingEngine.js";
 import { formaterMontant } from "../utils/montantLocal.js";
 import { isMalformedObjectId } from "../utils/objectId.js";
@@ -369,6 +369,20 @@ export const purchaseBoost = async (req, res) => {
         jusquAu: annonce.sponsoredUntil,
       });
     }
+    // Places limitées par emplacement et par pays (lot F3b) : complet → refus,
+    // avec la date de la prochaine place libre. Rien n'est consommé ni facturé.
+    if (annonce) {
+      const dispo = await disponibilite({ cible, niveau, pays: paysDeAnnonce(cible, annonce) });
+      if (!dispo.libre) {
+        const date = dispo.prochaineDateLibre ? new Date(dispo.prochaineDateLibre).toLocaleDateString("fr-FR") : null;
+        return res.status(409).json({
+          message: `Les ${dispo.places} places « ${niveau === "accueil" ? "Accueil" : "À la une"} » de votre catégorie sont prises${date ? ` : prochaine place libre le ${date}` : ""}.`,
+          code: "EMPLACEMENT_COMPLET",
+          places: dispo.places,
+          prochaineDateLibre: dispo.prochaineDateLibre,
+        });
+      }
+    }
 
     const lienAnnonce = pack ? {} : { cible, annonce: annonceId, ...(cible === "vehicule" ? { vehicle: annonceId } : {}) };
 
@@ -472,6 +486,42 @@ export const purchaseBoost = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ message: "Erreur boost.", error: err.message });
+  }
+};
+
+// ── Places restantes d'un emplacement (lot F3b) ─────────────────────────────
+// GET /api/subscriptions/boost/disponibilite?cible=&annonceId=
+// Lu par la fenêtre « Mettre en avant » AVANT la commande : un niveau complet
+// s'affiche grisé avec la prochaine date libre, au lieu d'un refus après clic.
+export const getDisponibiliteBoost = async (req, res) => {
+  try {
+    const cible = String(req.query.cible || "vehicule");
+    const annonceId = req.query.annonceId;
+    if (!CIBLES_BOOST.includes(cible)) return res.status(400).json({ message: "Type d'annonce invalide." });
+    if (!annonceId || isMalformedObjectId(annonceId)) return res.status(400).json({ message: "Annonce invalide." });
+    const annonce = await annonceDuPartenaire(cible, annonceId, req.user.id);
+    if (!annonce) return res.status(404).json({ message: "Annonce introuvable ou ne vous appartenant pas." });
+    const pays = paysDeAnnonce(cible, annonce);
+    const [une, accueil] = await Promise.all([
+      disponibilite({ cible, niveau: "une", pays }),
+      CIBLES_ACCUEIL.includes(cible) ? disponibilite({ cible, niveau: "accueil", pays }) : null,
+    ]);
+    res.json({ une, accueil, dejaJusquAu: estSponsorise(annonce) ? annonce.sponsoredUntil : null });
+  } catch (err) {
+    logger.error("getDisponibiliteBoost:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// ── Bilans des mises en avant (lot F3b) ─────────────────────────────────────
+// GET /api/subscriptions/boosts/bilans — visites, affichages et demandes de
+// chaque mise en avant : le partenaire voit ce que sa dépense a rapporté.
+export const getBilansBoosts = async (req, res) => {
+  try {
+    res.json({ bilans: await bilansDuPartenaire(req.user.id) });
+  } catch (err) {
+    logger.error("getBilansBoosts:", err);
+    res.status(500).json({ message: "Erreur serveur." });
   }
 };
 
@@ -814,7 +864,7 @@ export async function activerBoostPaye(subDoc, boostDoc, { facture = false } = {
     user: sub.vendor, type: "system", titre: "Mise en avant active",
     message: pack
       ? `Votre pack est actif : ${CREDITS_PACK_UNE} mises en avant « À la une » de 7 jours à utiliser quand vous voulez.`
-      : `Votre mise en avant « ${LIBELLES_PALIER[boost.tier] || boost.tier} » est active jusqu'au ${boost.endDate.toLocaleDateString("fr-FR")}.`,
+      : `Votre mise en avant ${LIBELLES_PALIER[boost.tier] || boost.tier} est active jusqu'au ${boost.endDate.toLocaleDateString("fr-FR")}.`,
     lien: "/vendor/dashboard",
   }).catch((err) => logger.error("notification boost actif (non bloquant) :", err.message));
   return { ok: true, subscription: sub };

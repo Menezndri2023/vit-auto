@@ -196,6 +196,15 @@
 }
 
 /* Badge */
+/* Badge « Sponsorisé » du carrousel (lot F3b) : en haut à gauche, face au
+   badge de sélection (en haut à droite). */
+.spotSponsorise {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 5;
+}
+
 .spotBadge {
   position: absolute;
   top: 20px;
@@ -578,6 +587,7 @@
   .spotName    { font-size: 0.9rem; }
   .spotPrice   { font-size: 0.85rem; }
   .spotBadge   { font-size: 0.68rem; padding: 3px 8px; }
+  .spotSponsorise { top: 12px; left: 12px; }
 }
 
 @media (max-width: 380px) {

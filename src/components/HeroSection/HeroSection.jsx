@@ -15,6 +15,7 @@ import Drapeau from "../Drapeau/Drapeau";
 import { slugifyCity } from "../../constants/citySlug";
 import SearchBar from "../SearchBar/SearchBar";
 import styles from "./HeroSection.module.css";
+import { BadgeSponsorise } from "../MiseEnAvant/MiseEnAvantModal";
 import { optimizedImageUrl } from "../../utils/imageOptim";
 
 // Chiffres affichés sous la barre de recherche. Ils étaient écrits en dur —
@@ -137,6 +138,8 @@ export default function HeroSection() {
       price,
       vid:     it.id,
       ownerId: null,
+      // Présente au titre d'une mise en avant payée (lot F3b) : signalée au visiteur.
+      sponsorise: it.origine === "boost",
     };
   }, [fmt, fmtPinned, formatLiteral, rateFromUSD, t]);
 
@@ -228,6 +231,7 @@ export default function HeroSection() {
 
           {/* Badge */}
           <span className={styles.spotBadge}>{t(heroInternational ? "hero.intlSelection" : "hero.nowSelection")}</span>
+          {slide.sponsorise && <BadgeSponsorise className={styles.spotSponsorise} />}
 
           {/* Infos toujours visibles */}
           <div className={`${styles.spotOverlay} ${styles.spotCarte}`}>

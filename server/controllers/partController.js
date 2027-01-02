@@ -31,7 +31,7 @@ import {
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { delaiReponsePartenaire } from "../services/delaiReponse.js";
 import { rangsParProprietaire } from "../services/spotlightEngine.js";
-import { classerCatalogue, estSponsorise } from "../services/miseEnAvant.js";
+import { classerCatalogue, estSponsorise, compterAffichages } from "../services/miseEnAvant.js";
 // Quota d'annonces du secteur « pièces » (voir services/quotaAnnonces.js) :
 // le compteur vit ici, avec le modèle.
 enregistrerCompteur("pieces", (ownerId, statutsActifs) =>
@@ -358,7 +358,7 @@ export const getParts = async (req, res) => {
     const { category, marque, modele, condition, saleMode, country, ville, q } = req.query;
     const cacheKey = buildCacheKey("parts", { category, marque, modele, condition, saleMode, country, ville, q });
     const cached = cacheGet(cacheKey);
-    if (cached) return res.json(cached);
+    if (cached) { compterAffichages("piece", cached); return res.json(cached); }
 
     const filter = { status: "approved", available: true, manuallyPaused: { $ne: true } };
     if (category && PART_CATEGORIES.includes(category)) filter.category = category;
@@ -403,6 +403,7 @@ export const getParts = async (req, res) => {
     const classees = classerCatalogue(parts, await rangsParProprietaire())
       .map((p) => ({ ...p, sponsorise: estSponsorise(p) }));
     cacheSet(cacheKey, classees);
+    compterAffichages("piece", classees);
     res.json(classees);
   } catch (err) {
     logger.error("getParts:", err);

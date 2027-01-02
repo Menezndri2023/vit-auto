@@ -582,7 +582,14 @@ export const NOTIFICATIONS_TRADUITES = [
   // subscriptionController
   ["Mise en avant active", "Featured placement active", "الإبراز مفعّل", "Destacado activo", "推广已生效"],
   // subscriptionController
-  ["Votre mise en avant « {0} » est active jusqu'au {1}.", "Your featured placement “{0}” is active until {1}.", "إبرازك «{0}» مفعّل حتى {1}.", "Su destacado «{0}» está activo hasta el {1}.", "您的推广“{0}”有效期至 {1}。"],
+  ["Votre mise en avant {0} est active jusqu'au {1}.", "Your featured placement {0} is active until {1}.", "إبرازك {0} مفعّل حتى {1}.", "Su destacado {0} está activo hasta el {1}.", "您的推广 {0} 有效期至 {1}。"],
+  // services/miseEnAvant — bilan de fin (lot F3b)
+  ["Bilan de votre mise en avant", "Your featured placement report", "حصيلة إبرازك", "Balance de su destacado", "您的推广报告"],
+  ["Votre mise en avant {0} de « {1} » est terminée. Visites de l'annonce : {2} ; affichages en place sponsorisée : {3} ; demandes reçues : {4} ({5} sur la même durée juste avant). Détail dans Mon espace › Statistiques.",
+    "Your featured placement {0} for “{1}” has ended. Listing visits: {2}; sponsored impressions: {3}; requests received: {4} ({5} over the same period just before). Details in My space › Statistics.",
+    "انتهى إبرازك {0} لـ «{1}». زيارات الإعلان: {2}؛ الظهور في موضع مموَّل: {3}؛ الطلبات المستلمة: {4} ({5} خلال المدة نفسها قبل ذلك مباشرة). التفاصيل في مساحتي › الإحصاءات.",
+    "Su destacado {0} de «{1}» ha terminado. Visitas del anuncio: {2}; impresiones patrocinadas: {3}; solicitudes recibidas: {4} ({5} en el mismo periodo justo antes). Detalle en Mi espacio › Estadísticas.",
+    "您对“{1}”的推广 {0} 已结束。信息浏览：{2}；赞助位展示：{3}；收到的请求：{4}（此前同等时长内为 {5}）。详情见 我的空间 › 统计。"],
   ["Votre pack est actif : {0} mises en avant « À la une » de 7 jours à utiliser quand vous voulez.", "Your pack is active: {0} 7-day “Featured” placements to use whenever you like.", "باقتك مفعّلة: {0} إبرازات «في الواجهة» لمدة 7 أيام تستخدمها متى شئت.", "Su paquete está activo: {0} destacados «Portada» de 7 días para usar cuando quiera.", "您的套餐已生效：{0} 次为期 7 天的“置顶”推广，可随时使用。"],
   // supportController
   ["Réponse du support VIT AUTO", "Reply from VIT AUTO support", "رد من دعم VIT AUTO", "Respuesta del soporte de VIT AUTO", "VIT AUTO 客服回复"],
@@ -739,4 +746,8 @@ export const FRAGMENTS_VALEURS = [
   [" mois offerts par parrainage)", " months free through referral)", " أشهر مجانية عبر الإحالة)", " meses gratis por recomendación)", " 个月为推荐赠送)"],
   [" mois offert par parrainage)", " month free through referral)", " شهر مجاني عبر الإحالة)", " mes gratis por recomendación)", " 个月为推荐赠送)"],
   [" (dont ", " (including ", " (منها ", " (de los cuales ", " (其中 "],
+  // Libellés des paliers de mise en avant (LIBELLES_PALIER, lot F3a/F3b).
+  ["« À la une »", "“Featured”", "«في الواجهة»", "«Portada»", "“置顶”"],
+  ["« Accueil »", "“Home page”", "«الصفحة الرئيسية»", "«Inicio»", "“首页”"],
+  [" jours", " days", " أيام", " días", " 天"],
 ];

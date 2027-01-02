@@ -57,6 +57,22 @@ export const CIBLES_BOOST = ["vehicule", "chauffeur", "activite", "piece", "anno
 /** Métiers qui ont un emplacement sur la page d'accueil. */
 export const CIBLES_ACCUEIL = ["vehicule", "activite"];
 
+// Places par emplacement et par pays (lot F3b, 02/01/2027) : une place vendue
+// doit se voir. « À la une » = tête du catalogue du métier ; « Accueil » =
+// emplacements de la page d'accueil, calés sur ce qu'elle montre chaque jour
+// (carrousel 3 + « À la une » 4 véhicules, rangée loisirs 3 — au plus la
+// moitié de chaque rangée, voir spotlightEngine.PART_MAX_BOOSTS). Emplacement
+// complet : commande refusée avec la prochaine date libre.
+export const PLACES_MISE_EN_AVANT = {
+  une:     { vehicule: 12, chauffeur: 6, activite: 6, piece: 8, annonce_ie: 6 },
+  accueil: { vehicule: 6, activite: 3 },
+};
+export const placesDe = (niveau, cible) => PLACES_MISE_EN_AVANT[niveau]?.[cible] ?? 0;
+
+// Rotation équitable entre annonces mises en avant d'un même niveau : l'ordre
+// change chaque heure, aucune ne garde la première place.
+export const PERIODE_ROTATION_MS = 60 * 60 * 1000;
+
 // Prix de départ des grilles (modifiables dans Admin › Configuration).
 export const PRIX_DEPART_MISE_EN_AVANT = {
   MA: { une_7: 49, une_15: 89, une_30: 149, accueil_7: 99, accueil_15: 179, accueil_30: 299, pack_une_5: 199 },
@@ -79,4 +95,7 @@ export const CHAMPS_MISE_EN_AVANT = {
   boostLevel:     { type: Number, default: 0 },
   // « une » | « accueil » | null (ancien palier).
   boostNiveau:    { type: String, enum: ["une", "accueil", null], default: null },
+  // Affichages en place sponsorisée (lot F3b) : cumul, relevé au début et à
+  // la fin de chaque mise en avant pour son bilan.
+  affichagesSponsorises: { type: Number, default: 0 },
 };

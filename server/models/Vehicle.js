@@ -435,6 +435,8 @@ const vehicleSchema = new mongoose.Schema({
   // « une » (tête des résultats) ou « accueil » (emplacements de l'accueil),
   // lot F3a ; null = ancien palier, qui vaut pour les deux comme avant.
   boostNiveau:    { type: String, enum: ["une", "accueil", null], default: null },
+  // Affichages en place sponsorisée (lot F3b) — voir CHAMPS_MISE_EN_AVANT.
+  affichagesSponsorises: { type: Number, default: 0 },
 
   // ── Statistiques ──────────────────────────────────────────
   vues:          { type: Number, default: 0 },

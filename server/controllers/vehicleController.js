@@ -49,6 +49,7 @@ import { apercuModalitesLignes, modalitesPourReservation, textesEtDetails } from
 
 import { agitEnAdmin } from "../constants/adminScopes.js";
 import { delaiReponsePartenaire } from "../services/delaiReponse.js";
+import { tournerSponsorises, compterAffichages } from "../services/miseEnAvant.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Retire le contact direct de l'annonceur (Vehicle.contactTel, saisi par le
@@ -455,7 +456,7 @@ export const getVehicles = async (req, res) => {
       : null;
     if (cacheKey) {
       const cached = cacheGet(cacheKey);
-      if (cached) return res.json(cached);
+      if (cached) { compterAffichages("vehicule", cached.vehicles); return res.json(cached); }
     }
 
     let filter;
@@ -701,13 +702,15 @@ export const getVehicles = async (req, res) => {
         ]),
         Vehicle.countDocuments(filter),
       ]);
-      vehicles = vehicles.map((v) => hidePartnerDirectContact(limitVehicleImages(v)));
+      // Rotation horaire entre annonces mises en avant de même niveau (lot F3b).
+      vehicles = tournerSponsorises(vehicles.map((v) => hidePartnerDirectContact(limitVehicleImages(v))));
     }
     // Plus de repli mondial (2026-10-09) : un pays sans offre reçoit une liste
     // vide, que le site présente comme telle avec le bouton « voir
     // l'international ».
     const payload = { vehicles, total, page: pageDemandee, pages: Math.ceil(total / safeLimit) };
     if (cacheKey) cacheSet(cacheKey, payload);
+    compterAffichages("vehicule", vehicles);
     res.json(payload);
   } catch (err) {
     logger.error("getVehicles:", err);

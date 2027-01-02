@@ -28,7 +28,7 @@ import { modalitesPourReservation } from "../services/payment/modalites.js";
 import { delaiReponsePartenaire } from "../services/delaiReponse.js";
 import { lireLigneActivite, manquesActivite } from "../services/importActivites.js";
 import { rangsParProprietaire } from "../services/spotlightEngine.js";
-import { classerCatalogue, estSponsorise } from "../services/miseEnAvant.js";
+import { classerCatalogue, estSponsorise, compterAffichages } from "../services/miseEnAvant.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_ACTIVITY_IMAGE_BYTES = 6 * 1024 * 1024; // cohérent avec Vehicle/Driver
@@ -355,7 +355,7 @@ export const getActivities = async (req, res) => {
 
     const cacheKey = buildCacheKey("activities", { activityType, country, ville, essaiDisponible });
     const cached = cacheGet(cacheKey);
-    if (cached) return res.json(cached);
+    if (cached) { compterAffichages("activite", cached); return res.json(cached); }
 
     const filter = { status: "approved", available: true, manuallyPaused: { $ne: true } };
     if (activityType && ACTIVITY_TYPES.includes(activityType)) filter.activityType = activityType;
@@ -385,6 +385,7 @@ export const getActivities = async (req, res) => {
     const classees = classerCatalogue(activities, await rangsParProprietaire())
       .map((a) => ({ ...a, sponsorise: estSponsorise(a) }));
     cacheSet(cacheKey, classees);
+    compterAffichages("activite", classees);
     res.json(classees);
   } catch (err) {
     logger.error("getActivities:", err);
@@ -405,6 +406,13 @@ export const getActivityById = async (req, res) => {
     const isOwner = req.user && activity.owner?._id?.toString() === req.user._id?.toString();
     if (activity.status !== "approved" && !isAdmin && !isOwner) {
       return res.status(404).json({ message: "Activité introuvable." });
+    }
+    // Compteur de visites (lot F3b, 02/01/2027) : le champ `vues` existait sans
+    // jamais être incrémenté. Même règle que les véhicules et les pièces : ni le
+    // propriétaire ni l'administrateur ne comptent ; jamais bloquant.
+    if (activity.status === "approved" && !isOwner && !isAdmin) {
+      Activity.updateOne({ _id: activity._id }, { $inc: { vues: 1 } })
+        .catch((err) => logger.warn("compteur de vues activité (non bloquant) :", err.message));
     }
     // Fiche (âge, inclus, rendez-vous, niveau, horaires) et règle d'annulation
     // applicable, montrées AVANT la réservation — même source que la réservation.

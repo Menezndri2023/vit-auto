@@ -203,6 +203,10 @@ const driverSchema = new mongoose.Schema({
   },
   options: { type: [{ type: String, enum: ["siege_enfant", "pancarte_accueil", "wifi", "eau", "accessibilite_pmr"] }], default: [] },
 
+  // Visites de la fiche publique (lot F3b, 02/01/2027) — même règle que
+  // Vehicle.vues : ni le propriétaire ni l'administrateur ne comptent.
+  vues:        { type: Number, default: 0 },
+
   ville:       { type: String, trim: true },
   // Hérité du pays du partenaire propriétaire (jamais depuis le body) — même
   // usage que Vehicle.country pour le filtrage international du catalogue.

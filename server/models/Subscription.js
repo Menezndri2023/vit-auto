@@ -109,6 +109,18 @@ const subscriptionSchema = new mongoose.Schema({
       // « facture_mensuelle » (01/01/2027) : activée tout de suite, réclamée
       // sur la facture mensuelle ; « virement » : ancienne commande prépayée.
       facturation: { type: String, enum: ["virement", "facture_mensuelle"], default: "virement" },
+      // Bilan chiffré (lot F3b, 02/01/2027) : compteurs de l'annonce relevés à
+      // l'activation, puis à la fin ; envoyé au partenaire une seule fois.
+      bilan: {
+        vuesDepart:       { type: Number, default: null },
+        affichagesDepart: { type: Number, default: null },
+        vues:             { type: Number, default: null },
+        affichages:       { type: Number, default: null },
+        demandes:         { type: Number, default: null },
+        demandesAvant:    { type: Number, default: null },
+        calculeLe:        { type: Date,   default: null },
+        envoyeLe:         { type: Date,   default: null },
+      },
     },
   ],
 

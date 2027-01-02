@@ -9,10 +9,14 @@ const auth = vi.hoisted(() => ({
   authFetch: async (url, opts = {}) => {
     etat.appels.push({ url, opts });
     if (url === "/api/subscriptions/me") return { ok: true, json: async () => etat.me };
+    if (url.startsWith("/api/subscriptions/boost/disponibilite")) {
+      return etat.dispo ? { ok: true, json: async () => etat.dispo } : { ok: false, json: async () => ({}) };
+    }
+    if (url === "/api/subscriptions/boost" && etat.refus) return { ok: false, json: async () => etat.refus };
     return { ok: true, json: async () => ({ message: "Mise en avant active.", subscription: { boosts: [] } }) };
   },
 }));
-const toast = vi.hoisted(() => ({ success: () => {}, error: () => {} }));
+const toast = vi.hoisted(() => ({ success: () => {}, error: vi.fn() }));
 vi.mock("../../context/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../../context/ToastContext", () => ({ useToast: () => toast }));
 vi.mock("../../context/CurrencyContext", () => ({ useCurrency: () => ({ formatLiteral: (m, d) => `${m} ${d === "MAD" ? "DH" : d}` }) }));
@@ -33,7 +37,8 @@ const ouvrir = (cible, props = {}) => render(
   <I18nProvider><MiseEnAvantModal cible={cible} annonce={{ id: "a1", titre: "Mon annonce" }} onClose={() => {}} {...props} /></I18nProvider>,
 );
 
-beforeEach(() => { etat.me = reponse(); etat.appels = []; etat.achats = true; });
+beforeEach(() => { etat.me = reponse(); etat.appels = []; etat.achats = true; etat.dispo = null; etat.refus = null; toast.error.mockClear(); });
+const place = (places, occupees, prochaineDateLibre = null) => ({ places, occupees, libre: occupees < places, prochaineDateLibre });
 
 describe("Fenêtre « Mettre en avant »", () => {
   it("chauffeur : « À la une » seulement, prix du pays, pack proposé", async () => {
@@ -85,6 +90,36 @@ describe("Fenêtre « Mettre en avant »", () => {
     expect(container.querySelector('[data-palier="une_15"]')).toBeNull();
     expect(container.querySelector('[data-palier="accueil_7"]')).toBeNull();
     expect(container.querySelector("[data-pack]")).toBeNull();
+  });
+
+  it("places limitées (lot F3b) : niveau complet grisé avec la prochaine date libre, places restantes sinon", async () => {
+    etat.dispo = { une: place(12, 12, "2027-01-09T10:00:00.000Z"), accueil: place(6, 2), dejaJusquAu: null };
+    const { container } = ouvrir("vehicule");
+    await screen.findByText("Accueil");
+    await waitFor(() => expect(container.querySelector('[data-complet="une"]')).toBeTruthy());
+    expect(container.querySelector('[data-complet="une"]').textContent).toMatch(/prochaine place libre le 9 janv\. 2027/);
+    expect(container.querySelector('[data-palier^="une_"]'), "durées « À la une » masquées").toBeNull();
+    expect(container.querySelector('[data-places="accueil"]').textContent).toBe("Places libres : 4 sur 6.");
+    expect(screen.getByRole("button", { name: "Confirmer" }).disabled, "« À la une » 7 j présélectionnée mais complète").toBe(true);
+    fireEvent.click(container.querySelector('[data-palier="accueil_7"] input'));
+    expect(screen.getByRole("button", { name: "Confirmer" }).disabled).toBe(false);
+  });
+
+  it("annonce déjà mise en avant : date affichée, commande impossible", async () => {
+    etat.dispo = { une: place(12, 3), accueil: place(6, 0), dejaJusquAu: "2027-01-20T12:00:00.000Z" };
+    const { container } = ouvrir("vehicule");
+    await waitFor(() => expect(container.querySelector("[data-deja]")).toBeTruthy());
+    expect(container.querySelector("[data-deja]").textContent).toMatch(/Mise en avant jusqu'au 20 janv\. 2027/);
+    expect(screen.getByRole("button", { name: "Confirmer" }).disabled).toBe(true);
+  });
+
+  it("refus « emplacement complet » du serveur : message traduit avec la date", async () => {
+    etat.refus = { code: "EMPLACEMENT_COMPLET", message: "…", prochaineDateLibre: "2027-01-12T12:00:00.000Z" };
+    ouvrir("chauffeur");
+    await screen.findByText("À la une");
+    fireEvent.click(screen.getByRole("button", { name: "Confirmer" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toast.error.mock.calls[0][0]).toBe("Toutes les places sont prises : prochaine place libre le 12 janv. 2027.");
   });
 
   it("badge « Sponsorisé » traduit", () => {

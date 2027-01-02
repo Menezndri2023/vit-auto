@@ -49,3 +49,36 @@
   .durees { grid-template-columns: 1fr; }
   .duree { flex-direction: row; justify-content: space-between; min-height: 44px; padding: 8px 12px; }
 }
+
+/* Emplacement complet / annonce déjà mise en avant (lot F3b). */
+.complet {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff4e5;
+  color: #8a4b00;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+/* Bilans des mises en avant — onglet Statistiques (lot F3b). */
+.bilans {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+.bilans h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 1rem; color: #0f2a4a; }
+.bilansListe { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.bilan { padding: 12px; border: 1px solid #edf2f7; border-radius: 10px; background: #f8fafc; }
+.bilanTete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.bilanTete strong { flex: 1 1 100%; color: #0f2a4a; overflow-wrap: anywhere; }
+.bilanPalier { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; color: #c2410c; font-weight: 600; }
+.bilanDates { font-size: 0.8rem; color: #64748b; }
+.bilanEnCours { font-style: normal; color: #15803d; font-weight: 600; }
+.bilanChiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.bilanChiffres div { padding: 8px; border-radius: 8px; background: #fff; text-align: center; min-width: 0; }
+.bilanChiffres dt { font-size: 0.74rem; color: #64748b; overflow-wrap: anywhere; }
+.bilanChiffres dd { margin: 2px 0 0; font-size: 1.15rem; font-weight: 700; color: #0f2a4a; }
+.bilanChiffres small { display: block; font-size: 0.7rem; color: #94a3b8; overflow-wrap: anywhere; }

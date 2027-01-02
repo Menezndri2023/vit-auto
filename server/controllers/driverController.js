@@ -29,7 +29,7 @@ import { politiqueCommuneChauffeur } from "../services/payment/modalites.js";
 import { getConfig } from "../services/pricingEngine.js";
 import { identiteVerifieeDe } from "../utils/publishingGate.js";
 import { rangsParProprietaire } from "../services/spotlightEngine.js";
-import { classerCatalogue, estSponsorise } from "../services/miseEnAvant.js";
+import { classerCatalogue, estSponsorise, compterAffichages } from "../services/miseEnAvant.js";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const MAX_DRIVER_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -499,7 +499,7 @@ export const getDrivers = async (req, res) => {
 
     const cacheKey = buildCacheKey("drivers", { zone, disponibilite, country });
     const cached = cacheGet(cacheKey);
-    if (cached) return res.json(cached);
+    if (cached) { compterAffichages("chauffeur", cached); return res.json(cached); }
 
     const filter = { status: "approved" };
     if (zone)         filter.zone = new RegExp(escapeRegex(String(zone).slice(0, 100)), "i");
@@ -536,6 +536,7 @@ export const getDrivers = async (req, res) => {
     const publicDrivers = classes.map((d) => ({ ...fichePublique(d, delais.get(String(d._id))), sponsorise: estSponsorise(d) }));
 
     cacheSet(cacheKey, publicDrivers);
+    compterAffichages("chauffeur", publicDrivers);
     res.json(publicDrivers);
   } catch (err) {
     logger.error("getDrivers:", err);
@@ -554,6 +555,11 @@ export const getDriverPublic = async (req, res) => {
         .populate("business", "companyName")
       .lean();
     if (!d) return res.status(404).json({ message: "Chauffeur introuvable." });
+    // Compteur de visites (lot F3b) : jamais bloquant, propriétaire et admin exclus.
+    if (String(d.owner?._id || d.owner) !== String(req.user?._id || "") && !agitEnAdmin(req, "catalogue")) {
+      Driver.updateOne({ _id: d._id }, { $inc: { vues: 1 } })
+        .catch((err) => logger.warn("compteur de vues chauffeur (non bloquant) :", err.message));
+    }
     const delais = await delaisReponseChauffeurs([d._id]);
     // Règle d'annulation commune (2026-12-12) : montrée AVANT la réservation.
     const annulation = politiqueCommuneChauffeur(await getConfig().catch(() => null));

@@ -29,6 +29,7 @@ import { referenceCommande } from "./finance/reglementsVitAuto.js";
 import { inscrireAuRegistre, libelleAbonnement, moisDeFacturation } from "./finance/facturationFormules.js";
 import { idsFondateursActifs, finOffreFondateur } from "./fondateur.js";
 import { avecVerrou } from "../utils/schedulerLock.js";
+import { envoyerBilansMisesEnAvant } from "./miseEnAvant.js";
 import { nonBloquant } from "../utils/nonBloquant.js";
 
 const JOUR = 24 * 3600 * 1000;
@@ -254,10 +255,13 @@ export function startRappelsFormulesScheduler() {
   if (_interval) return;
   // La reconduction passe AVANT les rappels : une formule reconduite ne
   // reçoit pas de message « terminée ».
-  const cycle = () => avecVerrou("rappelsFormules", 30 * 60 * 1000, async () => ({ ...await reconduireFormules(), ...await envoyerRappelsFormules() }))
+  // Bilans des mises en avant terminées (lot F3b) : même cycle, même verrou.
+  const cycle = () => avecVerrou("rappelsFormules", 30 * 60 * 1000, async () => ({
+    ...await reconduireFormules(), ...await envoyerRappelsFormules(), ...await envoyerBilansMisesEnAvant(),
+  }))
     .then((x) => {
       const b = x?.result;
-      if (b && b.reconduites + b.bloquees + b.j7 + b.j3 + b.fin + b.f30 > 0) logger.info(`[Formules] reconduites : ${b.reconduites}, bloquées (impayé) : ${b.bloquees}, J-7 : ${b.j7}, J-3 : ${b.j3}, terminées : ${b.fin}, Fondateur J-30 : ${b.f30}.`);
+      if (b && b.reconduites + b.bloquees + b.j7 + b.j3 + b.fin + b.f30 + b.bilansMisesEnAvant > 0) logger.info(`[Formules] reconduites : ${b.reconduites}, bloquées (impayé) : ${b.bloquees}, J-7 : ${b.j7}, J-3 : ${b.j3}, terminées : ${b.fin}, Fondateur J-30 : ${b.f30}, bilans de mise en avant : ${b.bilansMisesEnAvant}.`);
     })
     .catch(nonBloquant("rappelsFormules"));
   setTimeout(cycle, 11 * 60 * 1000);

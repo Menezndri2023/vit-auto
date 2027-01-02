@@ -1,7 +1,7 @@
 import express from "express";
 import { journaliserModeration } from "../middleware/auditLog.js";
 import * as d from "../controllers/driverController.js";
-import { authenticate, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
+import { authenticate, optionalAuth, authorizeAdmin, requireAdminScope } from "../middleware/auth.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 
 const router = express.Router();
@@ -23,7 +23,8 @@ router.delete("/:id/blackout/:blackoutId", authenticate, validateObjectId(), val
 router.get("/pending", authenticate, authorizeAdmin, requireAdminScope("catalogue"), d.getPendingDrivers);
 // Après les routes nommées (« /mine », « /pending ») : fiche publique d'un chauffeur.
 router.get("/:id/cv", authenticate, validateObjectId(), d.getDriverCv); // CV : admin, chauffeur, client avec réservation acceptée
-router.get("/:id", validateObjectId(), d.getDriverPublic);
+// `optionalAuth` : fiche publique, mais le propriétaire n'est pas compté dans les visites.
+router.get("/:id", validateObjectId(), optionalAuth, d.getDriverPublic);
 router.patch("/:id/status", authenticate, authorizeAdmin, requireAdminScope("catalogue"), validateObjectId(), journaliserModeration("Driver"), d.updateDriverStatus);
 router.patch("/:id/transfer", authenticate, authorizeAdmin, requireAdminScope("catalogue"), validateObjectId(), d.transferDriver);
 

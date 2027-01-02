@@ -5,6 +5,7 @@ import { useI18n } from "../../context/I18nContext";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useToast } from "../../context/ToastContext";
 import { achatsNumeriquesPermis } from "../../utils/achatsNumeriques";
+import { dateLangue } from "../../utils/localeLangue";
 import styles from "./MiseEnAvant.module.css";
 
 // Fenêtre « Mettre en avant » commune à tous les métiers (lot F3a, 01/01/2027).
@@ -13,13 +14,15 @@ import styles from "./MiseEnAvant.module.css";
 // de 5 « À la une » 7 jours. Une « À la une » 7 jours est d'abord prise sur la
 // formule, puis sur le pack : elle est alors marquée « Incluse » / « Pack ».
 // Prix et quotas : GET /api/subscriptions/me ; commande : POST /api/subscriptions/boost.
+// Places limitées (lot F3b) : GET /api/subscriptions/boost/disponibilite — un
+// niveau complet est grisé avec la date de la prochaine place libre.
 // Application iOS/Android : aucun achat, seulement l'inclus et le pack.
 const CIBLES_ACCUEIL = ["vehicule", "activite"];
 const DUREES = [7, 15, 30];
 
 export default function MiseEnAvantModal({ cible, annonce, onClose, onDone }) {
   const { authFetch } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { formatLiteral } = useCurrency();
   const { success: toastSuccess, error: toastError } = useToast();
   const [infos, setInfos] = useState(null);
@@ -27,6 +30,7 @@ export default function MiseEnAvantModal({ cible, annonce, onClose, onDone }) {
   const [tier, setTier] = useState("une_7");
   const [code, setCode] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [dispo, setDispo] = useState(null);
   const achats = achatsNumeriquesPermis();
   const accueilPossible = CIBLES_ACCUEIL.includes(cible);
 
@@ -36,6 +40,13 @@ export default function MiseEnAvantModal({ cible, annonce, onClose, onDone }) {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => { if (!annule) setInfos(d); })
       .catch(() => { if (!annule) setEchec(true); });
+    // Places restantes : indicatif — en cas d'échec, le serveur tranche à la commande.
+    if (annonce?.id) {
+      authFetch(`/api/subscriptions/boost/disponibilite?cible=${encodeURIComponent(cible)}&annonceId=${encodeURIComponent(annonce.id)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (!annule && d) setDispo(d); })
+        .catch(() => {});
+    }
     return () => { annule = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lu une fois à l'ouverture
   }, []);
@@ -51,7 +62,9 @@ export default function MiseEnAvantModal({ cible, annonce, onClose, onDone }) {
     if (k === "une_7" && credits > 0) return "pack";
     return null;
   };
-  const disponible = (k) => achats || !!gratuitPar(k);
+  const complet = (niveau) => dispo?.[niveau] && dispo[niveau].libre === false;
+  const disponible = (k) => (achats || !!gratuitPar(k)) && !complet(k.split("_")[0]);
+  const texteComplet = (date) => (date ? t("mea.completJusqua", { date: dateLangue(date, lang) }) : t("mea.complet"));
 
   const commander = async (palier) => {
     setEnvoi(true);
@@ -63,7 +76,10 @@ export default function MiseEnAvantModal({ cible, annonce, onClose, onDone }) {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { toastError(d.message || "Erreur."); return; }
+      if (!r.ok) {
+        toastError(d.code === "EMPLACEMENT_COMPLET" ? texteComplet(d.prochaineDateLibre) : (d.message || "Erreur."));
+        return;
+      }
       toastSuccess(d.message);
       if (palier === "pack_une_5") {
         setInfos((x) => ({ ...x, creditsUne: d.creditsUne ?? x?.creditsUne }));
@@ -89,6 +105,11 @@ export default function MiseEnAvantModal({ cible, annonce, onClose, onDone }) {
     <fieldset className={styles.niveau} key={niveau}>
       <legend><Icone size={15} aria-hidden="true" /> {t(titreCle)}</legend>
       <p className={styles.desc}>{t(descCle)}</p>
+      {complet(niveau)
+        ? <p className={styles.complet} data-complet={niveau}>{texteComplet(dispo[niveau].prochaineDateLibre)}</p>
+        : dispo?.[niveau]?.places > 0 && (
+          <p className={styles.note} data-places={niveau}>{t("mea.placesLibres", { n: dispo[niveau].places - dispo[niveau].occupees, total: dispo[niveau].places })}</p>
+        )}
       <div className={styles.durees}>
         {DUREES.map((n) => {
           const k = `${niveau}_${n}`;
@@ -111,6 +132,7 @@ export default function MiseEnAvantModal({ cible, annonce, onClose, onDone }) {
         <h3><Star size={16} aria-hidden="true" /> {t("mea.titre")}{annonce?.titre ? ` — ${annonce.titre}` : ""}</h3>
         {echec ? <p className={styles.desc}>{t("mea.indisponible")}</p> : !infos ? <p className={styles.desc}>{t("mea.chargement")}</p> : (
           <>
+            {dispo?.dejaJusquAu && <p className={styles.complet} data-deja>{t("mea.enCours", { date: dateLangue(dispo.dejaJusquAu, lang) })}</p>}
             <ul className={styles.quotas}>
               {resteUne > 0 && <li>{t("mea.resteInclus", { n: resteUne })}</li>}
               {resteAccueil > 0 && accueilPossible && <li>{t("mea.resteAccueil", { n: resteAccueil })}</li>}
@@ -143,7 +165,7 @@ export default function MiseEnAvantModal({ cible, annonce, onClose, onDone }) {
           </>
         )}
         <div className={styles.actions}>
-          <button type="button" className={styles.principal} disabled={envoi || !infos || !disponible(tier)} onClick={() => commander(tier)}>
+          <button type="button" className={styles.principal} disabled={envoi || !infos || !disponible(tier) || !!dispo?.dejaJusquAu} onClick={() => commander(tier)}>
             {envoi ? "…" : t("mea.confirmer")}
           </button>
           <button type="button" className={styles.secondaire} onClick={onClose}>{t("mea.annuler")}</button>

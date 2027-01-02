@@ -8,6 +8,9 @@ import { vitrineEnCache, EMPLACEMENTS } from "../services/spotlightEngine.js";
 import SpotlightRules from "../models/SpotlightRules.js";
 import { chargerRegles, REGLE_PAR_DEFAUT } from "../services/spotlightRules.js";
 import { cacheClear } from "../utils/catalogCache.js";
+import { compterAffichagesIds } from "../services/miseEnAvant.js";
+
+const CIBLE_DE_SOURCE = { vehicules: "vehicule", activites: "activite" };
 
 // GET /api/spotlight/:emplacement?country=CI&type=location
 export const getSpotlight = async (req, res) => {
@@ -31,8 +34,11 @@ export const getSpotlight = async (req, res) => {
     // `ids` (ObjectId bruts) ne sert qu'au filtre interne du catalogue : chaque
     // item porte déjà son identifiant en chaîne. L'exposer publierait deux
     // représentations du même champ, dont une que le client ne saurait pas lire.
-    // eslint-disable-next-line no-unused-vars -- `ids` sert au cache, pas à la réponse
     const { ids, ...vitrine } = await vitrineEnCache(emplacement, { country, type });
+    // Affichages des mises en avant (bilan, lot F3b) : `ids` et `items` sont
+    // dans le même ordre ; seuls les éléments présents AU TITRE du boost comptent.
+    const cible = CIBLE_DE_SOURCE[vitrine.source];
+    if (cible) compterAffichagesIds(cible, (ids || []).filter((_, i) => vitrine.items?.[i]?.origine === "boost"));
     res.json(vitrine);
   } catch (err) {
     logger.error("getSpotlight:", err);
