@@ -724,3 +724,88 @@ export function generateGenericReceiptPDF(data, res) {
   drawGenericReceipt(doc, data);
   doc.end();
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// RELEVÉ DE COMPTE DU PARTENAIRE (lot F4, 02/01/2027)
+// ══════════════════════════════════════════════════════════════════════════════
+// Une section par devise (jamais de conversion) : solde d'ouverture, mouvements
+// datés (facture = débit, règlement confirmé = crédit) avec solde courant,
+// totaux et solde de clôture. Solde positif = somme due à VIT AUTO.
+function drawReleve(doc, releve, partenaire = {}) {
+  // Dates en UTC : le Maroc est à GMT toute l'année, et les bornes de période
+  // sont des minuits UTC (sans cela, un serveur en avance ou en retard sur UTC
+  // affichait la veille).
+  const jourUTC = (d, long = true) => (d ? new Date(d).toLocaleDateString("fr-FR", long
+    ? { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" } : { timeZone: "UTC" }) : "");
+  const unite = (d) => ({ MAD: "DH", XOF: "FCFA", XAF: "FCFA" })[d] || d;
+  const solde = (n, d) => (n ? fmtAmount(n, d) : `0 ${unite(d)}`);
+  const ref = `Du ${jourUTC(releve.depuis)} au ${jourUTC(releve.jusqua)}`;
+  header(doc, "RELEVÉ DE COMPTE", ref);
+  section(doc, "Titulaire du compte");
+  row(doc, "Partenaire", partenaire.nom || "—");
+  if (partenaire.email) row(doc, "E-mail", partenaire.email);
+  row(doc, "Établi le", jourUTC(releve.genereLe));
+  doc.moveDown(0.5);
+
+  const L = doc.page.width - 80;
+  const COL = { date: 40, libelle: 110, debit: 330, credit: 405, solde: 480 };
+  const montant = (n, d) => (n ? fmtAmount(n, d) : "");
+  const sautSiBesoin = (h = 18) => {
+    if (doc.y + h > doc.page.height - 70) { footer(doc); doc.addPage(); header(doc, "RELEVÉ DE COMPTE", ref); }
+  };
+  const ligne = (cells, { gras = false, fond = null } = {}) => {
+    sautSiBesoin();
+    const y = doc.y;
+    const hLib = doc.font(gras ? "Helvetica-Bold" : "Helvetica").fontSize(8.5).heightOfString(nettoyer(cells.libelle), { width: 215 });
+    const h = Math.max(16, hLib + 6);
+    if (fond) doc.rect(40, y, L, h).fill(fond);
+    doc.fillColor(NAVY).font(gras ? "Helvetica-Bold" : "Helvetica").fontSize(8.5);
+    doc.text(nettoyer(cells.date), COL.date + 4, y + 4, { width: 66, lineBreak: false });
+    doc.text(nettoyer(cells.libelle), COL.libelle, y + 4, { width: 215 });
+    doc.text(nettoyer(cells.debit), COL.debit, y + 4, { width: 70, align: "right", lineBreak: false });
+    doc.text(nettoyer(cells.credit), COL.credit, y + 4, { width: 70, align: "right", lineBreak: false });
+    doc.text(nettoyer(cells.solde), COL.solde, y + 4, { width: doc.page.width - 40 - COL.solde - 4, align: "right", lineBreak: false });
+    doc.y = y + h;
+  };
+  const court = (d) => jourUTC(d, false);
+
+  if (!releve.devises?.length) {
+    section(doc, "Mouvements");
+    doc.fillColor(GRAY).fontSize(10).text("Aucun mouvement sur cette période.", 50, doc.y);
+  }
+  for (const c of releve.devises || []) {
+    sautSiBesoin(80);
+    section(doc, `Compte en ${unite(c.devise)}`);
+    ligne({ date: "Date", libelle: "Opération", debit: "Débit", credit: "Crédit", solde: "Solde" }, { gras: true, fond: "#eef1f8" });
+    ligne({ date: court(releve.depuis), libelle: "Solde d'ouverture", debit: "", credit: "", solde: solde(c.soldeOuverture, c.devise) }, { fond: LGRAY });
+    for (const l of c.lignes) {
+      ligne({ date: court(l.date), libelle: `${l.libelle}${l.reference ? ` (${l.reference})` : ""}`, debit: montant(l.debit, c.devise), credit: montant(l.credit, c.devise), solde: solde(l.solde, c.devise) });
+    }
+    sautSiBesoin(70); // totaux et solde final sur la même page
+    ligne({ date: "", libelle: "Totaux de la période", debit: montant(c.totalDebit, c.devise), credit: montant(c.totalCredit, c.devise), solde: "" }, { gras: true, fond: LGRAY });
+    doc.y += 4;
+    sautSiBesoin(40);
+    bandeau(doc, {
+      couleur: c.soldeCloture > 0 ? BRAND : NAVY,
+      gauche: c.soldeCloture > 0 ? "SOLDE DÛ À VIT AUTO" : c.soldeCloture < 0 ? "SOLDE EN VOTRE FAVEUR" : "COMPTE SOLDÉ",
+      droite: solde(Math.abs(c.soldeCloture), c.devise),
+    });
+  }
+  sautSiBesoin(30);
+  doc.fontSize(8).fillColor(GRAY).text("Débit : factures émises. Crédit : règlements dont la réception a été constatée sur le compte de VIT AUTO (un virement déclaré mais pas encore vérifié n'y figure pas). Aucun montant n'est converti d'une devise à l'autre.", 40, doc.y + 4, { width: L });
+  doc.fillColor(NAVY).fontSize(10);
+  footer(doc);
+}
+
+export function generateRelevePDF(releve, partenaire, res) {
+  const doc = new PDFDocument({ margin: 40, size: "A4" });
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename="releve-vit-auto-${new Date(releve.genereLe).toISOString().slice(0, 10)}.pdf"`);
+  doc.pipe(res);
+  drawReleve(doc, releve, partenaire);
+  doc.end();
+}
+
+export function generateRelevePDFBuffer(releve, partenaire) {
+  return buildPDFBuffer((doc) => drawReleve(doc, releve, partenaire));
+}

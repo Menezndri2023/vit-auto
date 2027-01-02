@@ -8,7 +8,10 @@ import {
   sommesDuesDuPartenaire, listerReglementsAdmin, syntheseRevenusPropres,
 } from "../services/finance/reglementsVitAuto.js";
 import { coordonneesBancaires } from "../services/finance/configFinance.js";
-import { generateGenericReceiptPDF } from "../utils/pdfGenerator.js";
+import { generateGenericReceiptPDF, generateRelevePDF } from "../utils/pdfGenerator.js";
+import { tableauFinance, releveDeCompte, nomPartenaire } from "../services/finance/tableauFinance.js";
+import User from "../models/User.js";
+import mongoose from "mongoose";
 import { COMPANY_LEGAL } from "../constants/company.js";
 import { signerDocumentsDansPayload } from "../utils/signerDocuments.js";
 
@@ -122,4 +125,53 @@ export const adminPiece = async (req, res) => {
     if (!piece?.url) return res.status(404).json({ message: "Aucune pièce jointe." });
     res.json({ nom: piece.nom, type: piece.type, url: signerDocumentsDansPayload(piece.url) });
   } catch (err) { repondreErreur(res, err, "adminPieceReglement"); }
+};
+
+// ── Tableau de bord financier et relevé de compte (lot F4, 02/01/2027) ───────
+const titulaire = (u) => ({
+  nom: nomPartenaire(u),
+  email: u?.email || null,
+});
+const periodeDe = (q = {}) => ({ depuis: q.depuis, jusqua: q.jusqua });
+
+export const monReleve = async (req, res) => {
+  try { res.json(await releveDeCompte(req.user._id, periodeDe(req.query))); }
+  catch (err) { repondreErreur(res, err, "monReleve"); }
+};
+
+export const monRelevePdf = async (req, res) => {
+  try {
+    const releve = await releveDeCompte(req.user._id, periodeDe(req.query));
+    generateRelevePDF(releve, titulaire(req.user), res);
+  } catch (err) { repondreErreur(res, err, "monRelevePdf"); }
+};
+
+export const adminTableau = async (req, res) => {
+  try {
+    const nbMois = Math.min(Math.max(Number(req.query.mois) || 12, 3), 24);
+    res.json(await tableauFinance({ nbMois }));
+  } catch (err) { repondreErreur(res, err, "adminTableauFinance"); }
+};
+
+async function partenaireDuParametre(req, res) {
+  if (!mongoose.Types.ObjectId.isValid(req.params.partnerId)) { res.status(400).json({ message: "Identifiant invalide." }); return null; }
+  const u = await User.findById(req.params.partnerId).select("firstName lastName email business.companyName documentsPro.raisonSociale").lean();
+  if (!u) { res.status(404).json({ message: "Partenaire introuvable." }); return null; }
+  return u;
+}
+
+export const adminReleve = async (req, res) => {
+  try {
+    const u = await partenaireDuParametre(req, res);
+    if (!u) return;
+    res.json({ partenaire: { _id: u._id, ...titulaire(u) }, ...(await releveDeCompte(u._id, periodeDe(req.query))) });
+  } catch (err) { repondreErreur(res, err, "adminReleve"); }
+};
+
+export const adminRelevePdf = async (req, res) => {
+  try {
+    const u = await partenaireDuParametre(req, res);
+    if (!u) return;
+    generateRelevePDF(await releveDeCompte(u._id, periodeDe(req.query)), titulaire(u), res);
+  } catch (err) { repondreErreur(res, err, "adminRelevePdf"); }
 };

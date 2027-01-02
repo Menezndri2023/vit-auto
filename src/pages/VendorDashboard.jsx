@@ -61,6 +61,7 @@ import LitigesTransaction from "../components/LitigesConditions/LitigesTransacti
 import { useOutils } from "../hooks/useOutils";
 import { avecStatutAffiche } from "../utils/contestation";
 import SommesDuesVitAuto from "../components/SommesDuesVitAuto/SommesDuesVitAuto.jsx";
+import ReleveCompte from "../components/ReleveCompte/ReleveCompte.jsx";
 import { deviseDesPrix, transformerMontants } from "../utils/prixAnnonce";
 import { EQUIPEMENTS_VENTE, RE_VIN, normaliserVin } from "../constants/ficheVente";
 
@@ -5160,6 +5161,11 @@ export default function VendorDashboard() {
               vérification, reçus (référentiel financier v1.0, 2026-11-28). */}
           <div className={styles.dashSection} style={{ marginTop: 24 }}>
             <SommesDuesVitAuto token={token} />
+          </div>
+
+          {/* Relevé de compte : factures et règlements, solde par devise (lot F4, 02/01/2027). */}
+          <div className={styles.dashSection} style={{ marginTop: 24 }}>
+            <ReleveCompte token={token} />
           </div>
 
           {/* Factures */}

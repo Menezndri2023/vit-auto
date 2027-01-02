@@ -69,7 +69,8 @@ export const MENU_ADMIN = [
     label: "FINANCE",
     description: "Commissions, factures, règlements",
     entrees: [
-      { id: "factures", membres: ["factures"] },
+      // Tableau de bord financier (lot F4, 02/01/2027) : sous-onglet ouvert en premier.
+      { id: "factures", label: "Tableau et factures", membres: [["tableau_finance", "Tableau de bord"], ["factures", "Factures"]] },
       { id: "commissions", membres: ["commissions"] },
       { id: "paiements", membres: ["paiements"] },
       { id: "reversements", membres: ["reversements"] },

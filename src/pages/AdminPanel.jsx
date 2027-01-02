@@ -62,6 +62,7 @@ import SignalementsSection from "./admin/sections/SignalementsSection.jsx";
 import AvisSection from "./admin/sections/AvisSection.jsx";
 import SupervisionChatsSection from "./admin/sections/SupervisionChatsSection.jsx";
 import CommissionsSection from "./admin/sections/CommissionsSection.jsx";
+import TableauFinanceSection from "./admin/sections/TableauFinanceSection.jsx";
 import AssistanceSection from "./admin/sections/AssistanceSection.jsx";
 import DemandesAValiderSection from "./admin/sections/DemandesAValiderSection.jsx";
 import CoutsImportSection from "./admin/sections/CoutsImportSection.jsx";
@@ -1732,6 +1733,7 @@ export default function AdminPanel() {
     import_cost:      "finance",
     reversements:     "finance",
     commissions:      "finance",
+    tableau_finance:  "finance",
     factures:         "finance",
     paiements:        "finance",
     escrow:           "finance",
@@ -1868,6 +1870,7 @@ export default function AdminPanel() {
       label: "FINANCE",
       description: "Commissions, factures, règlements",
       items: [
+        { key: "tableau_finance", icon: <BarChart3 size={16} aria-hidden="true" />, label: "Tableau de bord financier" },
         { key: "factures",        icon: <FileText size={16} aria-hidden="true" />, label: "Factures",          badge: pendingInv },
         { key: "commissions",     icon: <Banknote size={16} aria-hidden="true" />, label: "Commissions" },
         { key: "paiements",       icon: <CreditCard size={16} aria-hidden="true" />, label: "Paiements",         badge: pendingSub || undefined },
@@ -3148,6 +3151,9 @@ export default function AdminPanel() {
           })()}
         </>
       )}
+
+      {/* Tableau de bord financier par devise (lot F4, 02/01/2027). */}
+      {activeTab === "tableau_finance" && <TableauFinanceSection headers={headers} />}
 
       {/* ══════════════════════════════════════════════════
           TAB COMMISSIONS

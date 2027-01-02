@@ -49,6 +49,7 @@ export const AIDE_ONGLETS = {
   import_cost:        { role: "Les paramètres de calcul des coûts d'importation.", action: "Ajustez droits, taxes et frais par pays." },
   // ── Finance ──
   factures:           { role: "Les factures de commission adressées aux partenaires.", action: "Suivez les paiements, relancez les factures échues." },
+  tableau_finance:    { role: "Ce que VIT AUTO réclame et reçoit, par devise : à facturer, facturé, encaissé, reste dû, retards.", action: "Repérez les retards et téléchargez le relevé de compte d'un partenaire avant de le relancer." },
   commissions:        { role: "Le registre des commissions de chaque transaction.", action: "Contrôlez les montants et leur statut." },
   paiements:          { role: "Les paiements reçus (abonnements, mises en avant).", action: "Confirmez la réception d'un paiement déclaré." },
   reversements:       { role: "Les sommes dues aux partenaires.", action: "Enregistrez un reversement effectué avec sa référence." },

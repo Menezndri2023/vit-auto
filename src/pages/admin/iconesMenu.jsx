@@ -3,7 +3,7 @@ import {
   Store, CarFront, Palette, Megaphone, ClipboardList, Clock, FileSignature, UserRound, Sailboat, ScrollText,
   Landmark, Umbrella, Wrench, Handshake, Cog, Globe, PackageOpen, Ship, Anchor, Truck, Container, Calculator,
   Scale, Headphones, LifeBuoy, Eye, Flag, Star, Percent, HandCoins, FileText, CreditCard, Settings, Lock,
-  Bell, MessageCircle, Mail, KeyRound, History, Activity,
+  Bell, MessageCircle, Mail, KeyRound, History, Activity, BarChart3,
 } from "lucide-react";
 
 // Icônes du menu d'administration (2026-11-02) : une par onglet, à la place
@@ -19,7 +19,7 @@ const ICONES = {
   import_export: Globe, exportateurs: PackageOpen, dossiers_import: Ship, zone_transit: Anchor, logistique: Truck,
   transport: Container, import_cost: Calculator,
   litiges: Scale, support: Headphones, assistance: LifeBuoy, chat_supervision: Eye, reports: Flag, reviews: Star,
-  commissions: Percent, reversements: HandCoins, factures: FileText, paiements: CreditCard, business_config: Settings, escrow: Lock,
+  commissions: Percent, reversements: HandCoins, factures: FileText, tableau_finance: BarChart3, paiements: CreditCard, business_config: Settings, escrow: Lock,
   notifications: Bell, whatsapp: MessageCircle, email_delivery: Mail,
   roles: KeyRound, audit: History, system_health: Activity,
 };

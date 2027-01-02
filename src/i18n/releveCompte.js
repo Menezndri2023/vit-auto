@@ -1,0 +1,38 @@
+// Relevé de compte du partenaire (components/ReleveCompte, lot F4, 02/01/2027).
+// Les motifs d'annulation ou de remboursement, saisis par l'équipe, restent
+// tels quels ; tout le reste est traduit.
+export default {
+  "rdc.titre": { fr: "Relevé de compte", en: "Account statement", ar: "كشف الحساب", es: "Extracto de cuenta", zh: "账户对账单" },
+  "rdc.intro": {
+    fr: "Vos factures VIT AUTO et les règlements reçus, dans l'ordre, avec le solde après chaque opération. Un virement déclaré y apparaît une fois sa réception vérifiée.",
+    en: "Your VIT AUTO invoices and the payments received, in order, with the balance after each entry. A declared transfer appears once its receipt has been checked.",
+    ar: "فواتيرك من VIT AUTO والمدفوعات المستلمة، بالترتيب، مع الرصيد بعد كل عملية. يظهر التحويل المصرَّح به بعد التحقق من استلامه.",
+    es: "Sus facturas de VIT AUTO y los pagos recibidos, en orden, con el saldo tras cada operación. Una transferencia declarada aparece una vez comprobada su recepción.",
+    zh: "您的 VIT AUTO 账单及已收款项，按时间排列，并显示每笔操作后的余额。已申报的转账在确认到账后才会显示。",
+  },
+  "rdc.du": { fr: "Du", en: "From", ar: "من", es: "Desde", zh: "起始" },
+  "rdc.au": { fr: "Au", en: "To", ar: "إلى", es: "Hasta", zh: "截止" },
+  "rdc.afficher": { fr: "Afficher", en: "Show", ar: "عرض", es: "Mostrar", zh: "显示" },
+  "rdc.pdf": { fr: "Télécharger le PDF", en: "Download PDF", ar: "تنزيل PDF", es: "Descargar el PDF", zh: "下载 PDF" },
+  "rdc.chargement": { fr: "Chargement du relevé…", en: "Loading statement…", ar: "جارٍ تحميل الكشف…", es: "Cargando el extracto…", zh: "正在加载对账单…" },
+  "rdc.indispo": { fr: "Relevé indisponible : {erreur}", en: "Statement unavailable: {erreur}", ar: "الكشف غير متاح: {erreur}", es: "Extracto no disponible: {erreur}", zh: "对账单暂不可用：{erreur}" },
+  "rdc.vide": { fr: "Aucune facture ni aucun règlement sur cette période.", en: "No invoice or payment in this period.", ar: "لا توجد فواتير أو مدفوعات في هذه الفترة.", es: "Ninguna factura ni pago en este periodo.", zh: "该期间没有账单或付款。" },
+  "rdc.compteEn": { fr: "Compte en {devise}", en: "Account in {devise}", ar: "الحساب بعملة {devise}", es: "Cuenta en {devise}", zh: "{devise} 账户" },
+  "rdc.date": { fr: "Date", en: "Date", ar: "التاريخ", es: "Fecha", zh: "日期" },
+  "rdc.operation": { fr: "Opération", en: "Entry", ar: "العملية", es: "Operación", zh: "操作" },
+  "rdc.debit": { fr: "Débit", en: "Debit", ar: "مدين", es: "Débito", zh: "借方" },
+  "rdc.credit": { fr: "Crédit", en: "Credit", ar: "دائن", es: "Crédito", zh: "贷方" },
+  "rdc.solde": { fr: "Solde", en: "Balance", ar: "الرصيد", es: "Saldo", zh: "余额" },
+  "rdc.ouverture": { fr: "Solde d'ouverture", en: "Opening balance", ar: "الرصيد الافتتاحي", es: "Saldo inicial", zh: "期初余额" },
+  "rdc.totaux": { fr: "Totaux de la période", en: "Period totals", ar: "مجاميع الفترة", es: "Totales del periodo", zh: "本期合计" },
+  "rdc.facture": { fr: "Facture {mois}", en: "{mois} invoice", ar: "فاتورة {mois}", es: "Factura de {mois}", zh: "{mois} 账单" },
+  "rdc.annulation": { fr: "Facture annulée", en: "Invoice cancelled", ar: "فاتورة ملغاة", es: "Factura anulada", zh: "账单已取消" },
+  "rdc.reglement": { fr: "Règlement reçu", en: "Payment received", ar: "دفعة مستلمة", es: "Pago recibido", zh: "已收款" },
+  "rdc.refBanque": { fr: "réf. {ref}", en: "ref. {ref}", ar: "مرجع {ref}", es: "ref. {ref}", zh: "参考号 {ref}" },
+  "rdc.commande": { fr: "Commande", en: "Order", ar: "طلب", es: "Pedido", zh: "订单" },
+  "rdc.remboursement": { fr: "Remboursement", en: "Refund", ar: "استرداد", es: "Reembolso", zh: "退款" },
+  "rdc.soldeDu": { fr: "Solde dû à VIT AUTO", en: "Balance due to VIT AUTO", ar: "الرصيد المستحق لـ VIT AUTO", es: "Saldo adeudado a VIT AUTO", zh: "应付 VIT AUTO 余额" },
+  "rdc.soldeFaveur": { fr: "Solde en votre faveur", en: "Balance in your favour", ar: "رصيد لصالحك", es: "Saldo a su favor", zh: "您的贷方余额" },
+  "rdc.solde0": { fr: "Compte soldé", en: "Account settled", ar: "الحساب مسوّى", es: "Cuenta saldada", zh: "账户已结清" },
+  "rdc.noteDevises": { fr: "Un compte par devise : aucun montant n'est converti.", en: "One account per currency: no amount is converted.", ar: "حساب لكل عملة: لا يُحوَّل أي مبلغ.", es: "Una cuenta por moneda: ningún importe se convierte.", zh: "每种币种单独一个账户：任何金额都不做换算。" },
+};
