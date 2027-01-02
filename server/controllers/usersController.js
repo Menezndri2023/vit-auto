@@ -98,7 +98,11 @@ export const getUsers = async (req, res) => {
       User.countDocuments(filter),
     ]);
 
-    res.json({ users, total, pages: Math.ceil(total / safeLimit) });
+    // Résumé par compte (02/01/2027) : type, formule, Fondateur, entreprises,
+    // métiers, compte de test — pour distinguer les comptes dans la liste.
+    const { resumesComptes } = await import("../services/ficheCompte.js");
+    const resumes = await resumesComptes(users).catch((e) => { logger.error("resumesComptes:", e); return new Map(); });
+    res.json({ users: users.map((u) => ({ ...u, resume: resumes.get(String(u._id)) || null })), total, pages: Math.ceil(total / safeLimit) });
   } catch (err) {
     logger.error("getUsers:", err);
     res.status(500).json({ message: "Erreur serveur." });
@@ -249,7 +253,12 @@ export const getDossierPartenaire = async (req, res) => {
     const { construireDossierPartenaire } = await import("../services/dossierPartenaire.js");
     const dossier = await construireDossierPartenaire(req.params.id, req.user);
     if (!dossier) return res.status(404).json({ message: "Compte introuvable." });
-    res.json({ dossier });
+    // Fiche du compte (02/01/2027) : type, sécurité, formule, finances, activité
+    // de client. Les finances ne sont montrées qu'au poste Finance et à la Direction.
+    const { complementFicheCompte } = await import("../services/ficheCompte.js");
+    const fiche = await complementFicheCompte(req.params.id).catch((e) => { logger.error("complementFicheCompte:", e); return null; });
+    if (fiche && !(isGeneralAdmin(req.user) || (req.user.adminScope || []).includes("finance"))) fiche.finances = null;
+    res.json({ dossier: { ...dossier, fiche } });
   } catch (err) {
     logger.error("getDossierPartenaire:", err);
     res.status(500).json({ message: "Erreur serveur." });

@@ -40,3 +40,14 @@
 .pieceTexte small { color: #64748b; overflow-wrap: anywhere; }
 .alerte { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: .6rem .8rem; font-size: .8rem; }
 .vide { color: #94a3b8; font-size: .82rem; margin: 0; }
+
+/* Fiche du compte (02/01/2027) : pastilles de type dans l'en-tête. */
+.puceForte { background: #0f1b3f; color: #fff; }
+.puceOr { background: #fef3c7; color: #92400e; }
+.puceRouge { background: #fee2e2; color: #991b1b; }
+.puceViolet { background: #f3e8ff; color: #6b21a8; }
+@media (max-width: 600px) {
+  .fenetre { max-height: 100dvh; border-radius: 0; }
+  .entete, .corps { padding-left: .9rem; padding-right: .9rem; }
+  .grille { grid-template-columns: 1fr 1fr; }
+}

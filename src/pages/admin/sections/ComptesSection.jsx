@@ -1,8 +1,44 @@
 import { Badge, statutReferentielCfg, CountryFlag, Pagination, ROLE_CONFIG, fmtDate, kycAffiche } from "../shared.jsx";
 import styles from "../../AdminPanel.module.css";
-import { Pencil, Shield, Trash2, Gift, Link2 } from "lucide-react";
+import { Pencil, Shield, Trash2, Gift, Link2, Star, Building2, FlaskConical } from "lucide-react";
+import { useState } from "react";
 
-import { METIERS, metiersDuCompte } from "./filtreComptes.js";
+import { METIERS, metiersDuCompte, correspondFormule } from "./filtreComptes.js";
+
+// Pastilles du résumé de compte (02/01/2027) : distinguer un compte d'un coup
+// d'œil — type (client, partenaire société / indépendant, administrateur et
+// son poste), formule effective, Offre Fondateur, entreprises, compte de test.
+const COULEURS_FORMULE = {
+  free: { color: "#475569", bg: "#f1f5f9" },
+  business: { color: "#1e3a6e", bg: "#e0e7ff" },
+  individuel_plus: { color: "#1e3a6e", bg: "#e0e7ff" },
+  exportateur: { color: "#9a3412", bg: "#ffedd5" },
+};
+const pastille = (color, bg) => ({ display: "inline-flex", alignItems: "center", gap: 3, fontSize: ".68rem", fontWeight: 800, padding: "2px 8px", borderRadius: 999, color, background: bg, whiteSpace: "nowrap" });
+const FILTRES_FORMULE = [
+  ["all", "Toutes les formules"], ["free", "Gratuit"], ["pro", "Pro"], ["exportateur", "Premium"],
+  ["fondateur", "Offre Fondateur en cours"], ["suspendue", "Suspendue pour impayé"],
+];
+
+export function PastillesCompte({ resume }) {
+  if (!resume) return null;
+  const { type, formule, entreprises, compteTest, compteDemo } = resume;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }} data-pastilles-compte>
+      {type?.detail && <span style={pastille("#334155", "#e2e8f0")}>{type.detail}</span>}
+      {formule && (
+        <span style={pastille((COULEURS_FORMULE[formule.code] || COULEURS_FORMULE.free).color, (COULEURS_FORMULE[formule.code] || COULEURS_FORMULE.free).bg)}>
+          {formule.libelle}{formule.essai ? " · essai" : ""}
+        </span>
+      )}
+      {formule?.fondateur && <span style={pastille("#92400e", "#fef3c7")}><Star size={11} aria-hidden="true" /> Fondateur</span>}
+      {formule?.suspendueImpaye && <span style={pastille("#991b1b", "#fee2e2")}>Suspendue (impayé)</span>}
+      {entreprises > 0 && <span style={pastille("#065f46", "#d1fae5")}><Building2 size={11} aria-hidden="true" /> {entreprises} entreprise{entreprises > 1 ? "s" : ""}</span>}
+      {compteTest && <span style={pastille("#6b21a8", "#f3e8ff")}><FlaskConical size={11} aria-hidden="true" /> Compte de test</span>}
+      {compteDemo && <span style={pastille("#6b21a8", "#f3e8ff")}>Démonstration</span>}
+    </div>
+  );
+}
 
 // Onglet « Comptes » — extrait d'AdminPanel.jsx le 2026-11-02, à l'identique :
 // l'état et les actions restent dans le panneau, passés ici en propriétés.
@@ -13,6 +49,8 @@ export default function ComptesSection({
   userCountry, userCountryOptions, userPage, userRole, userSearch, users,
   usersTotal,
 }) {
+  const [filtreFormule, setFiltreFormule] = useState("all");
+  const liste = filtreFormule === "all" ? filteredUsers : filteredUsers.filter((u) => correspondFormule(u, filtreFormule));
   return (
     <div className={styles.tabContent}>
       <div className={styles.filterBar}>
@@ -41,7 +79,11 @@ export default function ComptesSection({
             return <option key={code} value={code}>{cfg ? `${cfg.flag} ${cfg.name}` : code}</option>;
           })}
         </select>
-        <span className={styles.filterCount}>{filteredUsers.length} résultat{filteredUsers.length !== 1 ? "s" : ""}</span>
+        <select className={styles.filterSelect} value={filtreFormule} aria-label="Filtrer par formule"
+          onChange={(e) => { setFiltreFormule(e.target.value); setUserPage(1); }}>
+          {FILTRES_FORMULE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <span className={styles.filterCount}>{liste.length} résultat{liste.length !== 1 ? "s" : ""}</span>
       </div>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
@@ -49,7 +91,7 @@ export default function ComptesSection({
             <tr><th>Utilisateur</th><th>Email</th><th>Rôle · métier</th><th>Compte</th><th>KYC</th><th>Certif.</th><th>Inscrit le</th><th>Actions</th></tr>
           </thead>
           <tbody>
-            {paginate(filteredUsers, userPage).map((u) => {
+            {paginate(liste, userPage).map((u) => {
               const rc = ROLE_CONFIG[u.role] || ROLE_CONFIG.client;
               const isSelf = String(u._id) === String(user?.id ?? user?._id);
               const kyc    = kycAffiche(u);
@@ -62,7 +104,9 @@ export default function ComptesSection({
                         {u.profilePhoto ? <img src={u.profilePhoto} alt="" loading="lazy" decoding="async" /> : <span>{(u.firstName?.[0] || "?").toUpperCase()}</span>}
                       </div>
                       <div>
-                        <strong>{u.firstName} {u.lastName}<CountryFlag code={u.country} countriesConfig={COUNTRIES_CONFIG} /></strong>
+                        <button type="button" className={styles.lienNomCompte} onClick={() => openTrustOverview(u)} title="Ouvrir la fiche du compte">
+                          <strong>{u.firstName} {u.lastName}<CountryFlag code={u.country} countriesConfig={COUNTRIES_CONFIG} /></strong>
+                        </button>
                         {isSelf && <span className={styles.selfTag}>Vous</span>}
                         {/* Registre de Commerce — saisi à l'inscription
                             par les entités professionnelles. Affiché ici
@@ -85,7 +129,7 @@ export default function ComptesSection({
                       </div>
                     </div>
                   </td>
-                  <td className={styles.tdEmail}>{u.email}</td>
+                  <td className={styles.tdEmail}>{u.email}<PastillesCompte resume={u.resume} /></td>
                   <td>
                     <select className={styles.roleSelect} value={u.role} disabled={isSelf}
                       onChange={(e) => {
@@ -109,7 +153,7 @@ export default function ComptesSection({
                     </select>
                     {u.role === "partenaire" && (
                       <div style={{ fontSize: ".72rem", color: "#475569", marginTop: 4 }}>
-                        {metiersDuCompte(u).join(" · ") || <span style={{ color: "#b45309" }}>Métier non déclaré</span>}
+                        {(u.resume?.metiers?.length ? u.resume.metiers : metiersDuCompte(u)).join(" · ") || <span style={{ color: "#b45309" }}>Métier non déclaré</span>}
                       </div>
                     )}
                   </td>
@@ -131,11 +175,9 @@ export default function ComptesSection({
                           onClick={() => setConfirm({ message: `Supprimer définitivement ${u.firstName} ${u.lastName} ? Cette action est irréversible.`, danger: true, action: () => deleteUser(u._id) })}
                           title="Supprimer"><Trash2 size={16} aria-hidden="true" /></button>
                       )}
-                      {u.role === "partenaire" && (
-                        <button className={styles.btnGhost} style={{ fontSize: ".72rem" }}
-                          onClick={() => openTrustOverview(u)}
-                          title="Dossier partenaire : pièces, étapes, annonces, activité" aria-label="Ouvrir le dossier partenaire"><Shield size={16} aria-hidden="true" /> Dossier</button>
-                      )}
+                      <button className={styles.btnGhost} style={{ fontSize: ".72rem" }}
+                        onClick={() => openTrustOverview(u)}
+                        title="Fiche du compte : type, formule, entités, pièces, annonces, activité, finances" aria-label={`Ouvrir la fiche de ${u.firstName || ""} ${u.lastName || ""}`.trim()}><Shield size={16} aria-hidden="true" /> Fiche</button>
                       {/* L'administrateur partage lui aussi les liens
                           de vitrine des partenaires (consigne du
                           2026-09-25). Le lien court suit le palier DU
@@ -158,7 +200,7 @@ export default function ComptesSection({
           </tbody>
         </table>
       </div>
-      <Pagination page={userPage} total={totalPages(filteredUsers)} onChange={setUserPage} />
+      <Pagination page={userPage} total={totalPages(liste)} onChange={setUserPage} />
       {/* Bug réel corrigé (audit) : plafond de 200 comptes chargés,
           invisible pour l'admin — voir loadMoreUsers. */}
       {users.length < usersTotal && (

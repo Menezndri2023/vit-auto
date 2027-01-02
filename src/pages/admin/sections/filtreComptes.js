@@ -25,3 +25,15 @@ export function metiersDuCompte(u) {
   if (u?.role !== "partenaire") return [];
   return [...new Set([u.partnerActivity, ...(u.partnerActivities || [])].filter(Boolean))].map((m) => SINGULIER[m] || m);
 }
+
+// Filtre « formule » de la liste des comptes (02/01/2027), sur le résumé
+// calculé par le serveur (services/ficheCompte.js resumesComptes).
+export function correspondFormule(u, filtre) {
+  if (filtre === "all") return true;
+  const f = u.resume?.formule;
+  if (!f) return false;
+  if (filtre === "pro") return ["business", "individuel_plus"].includes(f.code);
+  if (filtre === "fondateur") return f.fondateur;
+  if (filtre === "suspendue") return f.suspendueImpaye;
+  return f.code === filtre;
+}

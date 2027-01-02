@@ -73,7 +73,7 @@ router.get("/:id/trust-overview", authenticate, authorizeAdmin, requireAdminScop
 // Dossier partenaire unique : ouvert depuis Comptes, KYC, Vérification,
 // Chauffeurs, Exportateurs… — tout poste qui traite des partenaires. Les
 // pièces sont filtrées selon le poste (services/dossierPartenaire.js).
-router.get("/:id/dossier", authenticate, authorizeAdmin, requireAnyAdminScope("users", "kyc", "partners", "catalogue", "import_export"), validateObjectId(), u.getDossierPartenaire);
+router.get("/:id/dossier", authenticate, authorizeAdmin, requireAnyAdminScope("users", "kyc", "partners", "catalogue", "import_export", "finance"), validateObjectId(), u.getDossierPartenaire);
 router.patch("/:id/role",      auditerRefus("user.role_change", "User"), authenticate, authorizeAdmin, requireAdminScope("users"), validateObjectId(), avecDoubleValidation("admin.direction", u.updateUserRole, {
   // Promu admin = administrateur Direction par défaut (adminScope vide).
   condition: async (req) => {

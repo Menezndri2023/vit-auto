@@ -927,3 +927,55 @@
 .uiPastilleActive, .uiPastilleActive:hover { background: var(--c-navy, #0f1b3f); border-color: var(--c-navy, #0f1b3f); color: #fff; }
 .uiPastilleNombre { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(15,27,63,.08); }
 .uiPastilleActive .uiPastilleNombre { background: rgba(255,255,255,.2); }
+
+/* ─────────────────────────────────────────────────────
+   CARTES MOBILES (02/01/2027) — admin lisible sur téléphone
+   ─────────────────────────────────────────────────────
+   Sous 600 px, chaque ligne de tableau devient une carte : titre de colonne à
+   gauche (data-label, posé par useTableauxCartesMobile.js), valeur à droite.
+   La première cellule (le « qui » : compte, annonce, référence) prend toute la
+   largeur, sans titre. Sous-onglets sur une ligne qui défile, filtres empilés,
+   boutons à la taille du doigt. */
+.lienNomCompte { background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: start; }
+.lienNomCompte:hover strong { text-decoration: underline; }
+.lienNomCompte:focus-visible { outline: 2px solid #1e3a6e; outline-offset: 2px; border-radius: 4px; }
+
+@media (max-width: 600px) {
+  .scrollZone { padding: 10px; }
+
+  .sousOnglets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; }
+  .sousOnglets::-webkit-scrollbar { display: none; }
+  .sousOnglet { flex-shrink: 0; min-height: 44px; }
+
+  .filterBar { flex-direction: column; align-items: stretch; padding: 0.75rem; gap: 0.5rem; }
+  .searchInput, .filterSelect { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; font-size: 16px; }
+  .filterCount { align-self: flex-end; }
+
+  .tableWrap:has(:global(table[data-cartes-mobile])) { background: transparent; border: none; box-shadow: none; overflow: visible; }
+  .scrollZone :global(table[data-cartes-mobile]) { display: block; min-width: 0 !important; width: 100%; }
+  .scrollZone :global(table[data-cartes-mobile] > thead) { display: none; }
+  .scrollZone :global(table[data-cartes-mobile] > tbody) { display: block; }
+  .scrollZone :global(table[data-cartes-mobile] > tbody > tr) {
+    display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    margin: 0 0 10px; padding: 6px 12px; box-shadow: 0 1px 4px rgba(15, 27, 63, 0.05);
+  }
+  .scrollZone :global(table[data-cartes-mobile] > tbody > tr > td) {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 7px 0 !important; border: none; border-top: 1px solid #f1f5f9;
+    text-align: end; max-width: none !important; white-space: normal !important;
+    overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; min-width: 0;
+  }
+  .scrollZone :global(table[data-cartes-mobile] > tbody > tr > td[data-label])::before {
+    content: attr(data-label); flex: 0 0 auto; max-width: 42%;
+    font-size: 0.68rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; text-align: start;
+  }
+  .scrollZone :global(table[data-cartes-mobile] > tbody > tr > td:first-child),
+  .scrollZone :global(table[data-cartes-mobile] > tbody > tr > td:not([data-label])) {
+    display: block; text-align: start; border-top: none;
+  }
+  .scrollZone :global(table[data-cartes-mobile] > tbody > tr > td:first-child)::before { content: none; }
+  .scrollZone :global(table[data-cartes-mobile] > tbody > tr > td:empty) { display: none; }
+
+  .actionBtns { justify-content: flex-end; }
+  .actionBtns button, .btnGhost, .btnBlock, .btnUnblock, .btnApprove, .btnReject, .btnDeleteSm { min-height: 40px; min-width: 40px; }
+}

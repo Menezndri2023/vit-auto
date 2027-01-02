@@ -63,6 +63,7 @@ import AvisSection from "./admin/sections/AvisSection.jsx";
 import SupervisionChatsSection from "./admin/sections/SupervisionChatsSection.jsx";
 import CommissionsSection from "./admin/sections/CommissionsSection.jsx";
 import TableauFinanceSection from "./admin/sections/TableauFinanceSection.jsx";
+import useTableauxCartesMobile from "./admin/useTableauxCartesMobile.js";
 import AssistanceSection from "./admin/sections/AssistanceSection.jsx";
 import DemandesAValiderSection from "./admin/sections/DemandesAValiderSection.jsx";
 import CoutsImportSection from "./admin/sections/CoutsImportSection.jsx";
@@ -163,6 +164,11 @@ export default function AdminPanel() {
   // Le corps d'un callback peut citer une constante déclarée plus bas (il ne
   // s'exécute qu'après le rendu) ; un tableau de dépendances, jamais. En la
   // plaçant avant tout le reste, les deux cas sont couverts définitivement.
+  // Tableaux en cartes sur téléphone (02/01/2027) : titres de colonne recopiés
+  // sur chaque cellule, empilés sous 600 px (voir useTableauxCartesMobile.js).
+  const zoneContenuRef = useRef(null);
+  useTableauxCartesMobile(zoneContenuRef);
+
   const headers = useMemo(() => ({
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
@@ -2361,7 +2367,7 @@ export default function AdminPanel() {
         </header>
 
         {/* ── Zone de scroll ── */}
-        <div className={styles.scrollZone}>
+        <div className={styles.scrollZone} ref={zoneContenuRef}>
           {/* Sous-onglets de l'entrée ouverte (menu à 29 entrées, 14/12/2026) :
               seulement ceux que le poste a le droit de voir. Pas de <span>
               direct : le balayage du hook les distingue des entrées du menu. */}
